@@ -5,7 +5,7 @@
  */
 
 export type ExportFormat = 'json' | 'csv';
-export type ExportScope = 'all' | 'habits' | 'goals' | 'finances' | 'health' | 'journal';
+export type ExportScope = 'all' | 'habits' | 'goals' | 'finances' | 'health' | 'journal' | 'm2g';
 
 interface ExportStores {
   habits: { habits: unknown[]; logs: unknown[] };
@@ -14,6 +14,13 @@ interface ExportStores {
   health: { todayMetrics: unknown | null };
   journal: { entries: unknown[] };
   schedule: { tasks: unknown[] };
+  m2g?: {
+    settings?: unknown[];
+    task_meta?: unknown[];
+    xp_ledger?: unknown[];
+    daily_log?: unknown[];
+    kernel_events?: unknown[];
+  };
 }
 
 export interface ExportStats {
@@ -23,6 +30,7 @@ export interface ExportStats {
   transactions: number;
   healthEntries: number;
   journalEntries: number;
+  m2gEntries?: number;
 }
 
 export function getExportStats(stores: ExportStores): ExportStats {
@@ -33,6 +41,13 @@ export function getExportStats(stores: ExportStores): ExportStats {
     transactions: stores.finances.income.length + stores.finances.expenses.length,
     healthEntries: stores.health.todayMetrics ? 1 : 0,
     journalEntries: stores.journal.entries.length,
+    m2gEntries: stores.m2g
+      ? (stores.m2g.settings?.length ?? 0) +
+        (stores.m2g.task_meta?.length ?? 0) +
+        (stores.m2g.xp_ledger?.length ?? 0) +
+        (stores.m2g.daily_log?.length ?? 0) +
+        (stores.m2g.kernel_events?.length ?? 0)
+      : 0,
   };
 }
 
@@ -60,6 +75,15 @@ function getScopeData(scope: ExportScope, stores: ExportStores): Record<string, 
   }
   if (scope === 'all' || scope === 'journal') {
     data.journal_entries = stores.journal.entries;
+  }
+  if (scope === 'all' || scope === 'm2g') {
+    if (stores.m2g) {
+      if (stores.m2g.settings) data.m2g_settings = stores.m2g.settings;
+      if (stores.m2g.task_meta) data.m2g_task_meta = stores.m2g.task_meta;
+      if (stores.m2g.xp_ledger) data.m2g_xp_ledger = stores.m2g.xp_ledger;
+      if (stores.m2g.daily_log) data.m2g_daily_log = stores.m2g.daily_log;
+      if (stores.m2g.kernel_events) data.m2g_kernel_events = stores.m2g.kernel_events;
+    }
   }
 
   return data;
