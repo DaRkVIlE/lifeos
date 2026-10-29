@@ -34,7 +34,7 @@ export interface ValidationResult {
 
 export function parseMinMissionMinutes(val: string): number | null {
   if (!val || typeof val !== 'string') return null;
-  const match = val.match(/^(\d+)\s*(?:min|minutos|m)?$/i);
+  const match = val.trim().match(/^(\d+)\s*(?:min|minutos|m)?(?:\s*[:\-–].*)?$/i);
   if (!match) return null;
   const num = parseInt(match[1], 10);
   return Number.isNaN(num) ? null : num;
