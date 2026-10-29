@@ -4,5 +4,6 @@
 
 export * from './types';
 export * from './config';
+export * from './economy';
 export * from './i18n/pt-BR';
 export { isFeatureEnabled, featureFlags } from '../feature-flags';
