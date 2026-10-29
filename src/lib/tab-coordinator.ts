@@ -68,7 +68,6 @@ export type InvalidateCallback = (table?: TableName) => void;
 
 export class TabCoordinator {
   private channel: BroadcastChannel | null = null;
-  private readonly tabId: string;
   private _isLeader: boolean = false;
   private heartbeatTimer: ReturnType<typeof setInterval> | null = null;
   private leaderWatchdogTimer: ReturnType<typeof setTimeout> | null = null;
