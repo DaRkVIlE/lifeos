@@ -17,7 +17,7 @@ import { genId } from '../utils/date';
 import { logger } from '../utils/logger';
 
 const DB_NAME = 'lifeos-local';
-const DB_VERSION = 9;
+const DB_VERSION = 10;
 
 // All object stores (tables)
 const STORES = {
@@ -86,6 +86,13 @@ const STORES = {
 
   // AI
   ai_insights: 'id',
+
+  // M2G Foundation (Satellite Tables)
+  m2g_settings: 'user_id',
+  m2g_task_meta: 'task_id',
+  m2g_xp_ledger: 'id',
+  m2g_daily_log: 'id',
+  m2g_kernel_events: 'id',
 
   // Meta (sync state)
   sync_meta: 'table_name',

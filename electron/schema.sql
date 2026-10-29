@@ -736,3 +736,106 @@ CREATE INDEX IF NOT EXISTS idx_journal_date ON journal_entries(date);
 CREATE INDEX IF NOT EXISTS idx_income_user ON income(user_id);
 CREATE INDEX IF NOT EXISTS idx_expenses_user ON expenses(user_id);
 CREATE INDEX IF NOT EXISTS idx_bills_user ON bills(user_id);
+
+
+-- ═══════════════════════════════════════════════════════════════
+-- M2G Satellite Tables (Local SQLite)
+-- ═══════════════════════════════════════════════════════════════
+
+CREATE TABLE IF NOT EXISTS m2g_settings (
+    user_id TEXT PRIMARY KEY,
+    phase INTEGER NOT NULL DEFAULT 0,
+    mode TEXT NOT NULL DEFAULT 'normal',
+    baseline_start TEXT,
+    xp_activated_at TEXT,
+    narrative_mode TEXT NOT NULL DEFAULT 'painel',
+    config TEXT NOT NULL DEFAULT '{}',
+    created_at TEXT NOT NULL DEFAULT (datetime('now')),
+    updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+    sync_status TEXT DEFAULT 'synced'
+);
+
+CREATE TABLE IF NOT EXISTS m2g_task_meta (
+    task_id TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL,
+    d INTEGER NOT NULL,
+    u INTEGER NOT NULL,
+    f INTEGER NOT NULL,
+    d_initial INTEGER NOT NULL,
+    u_initial INTEGER NOT NULL,
+    f_initial INTEGER NOT NULL,
+    attr_primary TEXT NOT NULL,
+    attr_secondary TEXT,
+    skills TEXT NOT NULL DEFAULT '[]',
+    min_mission TEXT NOT NULL,
+    is_engineering INTEGER NOT NULL DEFAULT 0,
+    costs_floor INTEGER NOT NULL DEFAULT 0,
+    tags TEXT NOT NULL DEFAULT '[]',
+    region_key TEXT,
+    boss_real_id TEXT,
+    evidence_required INTEGER NOT NULL DEFAULT 0,
+    intrinsic INTEGER NOT NULL DEFAULT 0,
+    forja_sub TEXT,
+    prerequisite TEXT,
+    created_at TEXT NOT NULL DEFAULT (datetime('now')),
+    updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+    sync_status TEXT DEFAULT 'synced'
+);
+CREATE INDEX IF NOT EXISTS idx_m2g_task_meta_user ON m2g_task_meta(user_id);
+
+CREATE TABLE IF NOT EXISTS m2g_xp_ledger (
+    id TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL,
+    task_id TEXT,
+    occurred_on TEXT NOT NULL,
+    kind TEXT NOT NULL,
+    xp INTEGER NOT NULL,
+    rp INTEGER NOT NULL,
+    attr_primary TEXT,
+    xp_primary INTEGER NOT NULL DEFAULT 0,
+    attr_secondary TEXT,
+    xp_secondary INTEGER NOT NULL DEFAULT 0,
+    engineering_raw INTEGER,
+    evidence TEXT,
+    created_at TEXT NOT NULL DEFAULT (datetime('now')),
+    sync_status TEXT DEFAULT 'synced'
+);
+CREATE INDEX IF NOT EXISTS idx_m2g_xp_ledger_user_date ON m2g_xp_ledger(user_id, occurred_on);
+
+CREATE TABLE IF NOT EXISTS m2g_daily_log (
+    id TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL,
+    day TEXT NOT NULL,
+    clima INTEGER,
+    bioma TEXT,
+    mode TEXT NOT NULL DEFAULT 'normal',
+    sleep_hours REAL,
+    floors TEXT NOT NULL DEFAULT '{}',
+    floors_failed INTEGER NOT NULL DEFAULT 0,
+    min_mission_done INTEGER NOT NULL DEFAULT 0,
+    impulse_episodes INTEGER NOT NULL DEFAULT 0,
+    failed_reduction_attempts INTEGER NOT NULL DEFAULT 0,
+    real_damage INTEGER NOT NULL DEFAULT 0,
+    persistent_insomnia INTEGER NOT NULL DEFAULT 0,
+    adverse_flags TEXT NOT NULL DEFAULT '{}',
+    evidence_of_progress TEXT,
+    next_adjustment TEXT,
+    created_at TEXT NOT NULL DEFAULT (datetime('now')),
+    updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+    sync_status TEXT DEFAULT 'synced',
+    UNIQUE(user_id, day)
+);
+CREATE INDEX IF NOT EXISTS idx_m2g_daily_log_user_day ON m2g_daily_log(user_id, day);
+
+CREATE TABLE IF NOT EXISTS m2g_kernel_events (
+    id TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL,
+    evaluated_on TEXT NOT NULL,
+    triggers TEXT NOT NULL DEFAULT '[]',
+    level TEXT NOT NULL,
+    details TEXT NOT NULL DEFAULT '{}',
+    acknowledged_at TEXT,
+    created_at TEXT NOT NULL DEFAULT (datetime('now')),
+    sync_status TEXT DEFAULT 'synced'
+);
+CREATE INDEX IF NOT EXISTS idx_m2g_kernel_events_user_level ON m2g_kernel_events(user_id, level);
