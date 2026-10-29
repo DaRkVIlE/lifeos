@@ -20,6 +20,7 @@ import { DailyCheckinModal } from '../components/m2g/DailyCheckinModal';
 import { MissionForm } from '../components/m2g/MissionForm';
 import { G7EmergencyModal } from '../components/m2g/G7EmergencyModal';
 import { buildM2GJsonExport, downloadM2GFile } from '../lib/m2g/export';
+import { getNarrativePackage, actLabel, narrativeToneAllowed } from '../lib/m2g/narrative';
 
 export const M2GPage: React.FC = () => {
   const enabled = isFeatureEnabled('m2g');
@@ -30,6 +31,8 @@ export const M2GPage: React.FC = () => {
   const setMode = useM2GStore((s) => s.setMode);
   const setKernelStatus = useM2GStore((s) => s.setKernelStatus);
   const settings = useM2GStore((s) => s.settings);
+  const narrativeMode = useM2GStore((s) => s.narrativeMode);
+  const setNarrativeMode = useM2GStore((s) => s.setNarrativeMode);
 
   const [isCheckinOpen, setIsCheckinOpen] = useState(false);
   const [isMissionFormOpen, setIsMissionFormOpen] = useState(false);
@@ -44,6 +47,9 @@ export const M2GPage: React.FC = () => {
     );
   }
 
+  const toneAllowed = narrativeToneAllowed(kernelStatus, mode);
+  const n = getNarrativePackage(narrativeMode, kernelStatus, mode);
+  const act = actLabel(phase);
   const modeInfo = PT_BR.modes[mode];
   const climaVal = dailyLog?.clima || 7;
   const pisosCompleted = dailyLog?.pisos_completed_count ?? 6;
@@ -95,11 +101,11 @@ export const M2GPage: React.FC = () => {
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
             <Compass size={28} color="#D4AF37" />
             <h1 style={{ margin: 0, fontSize: 24, fontWeight: 700, letterSpacing: '0.02em' }}>
-              {PT_BR.appName}
+              {n.appName}
             </h1>
           </div>
           <p style={{ margin: '4px 0 0 38px', color: '#94A3B8', fontSize: 13 }}>
-            {PT_BR.tagline} · Fase {phase} (Baseline D-60)
+            {n.tagline} · {act.act}: {act.title} · Fase {phase} (Baseline D-60)
           </p>
         </div>
 
@@ -166,6 +172,36 @@ export const M2GPage: React.FC = () => {
           >
             <Download size={16} color="#A78BFA" />
             Backup M2G
+          </button>
+
+          <button
+            onClick={() => setNarrativeMode(narrativeMode === 'painel' ? 'neutro' : 'painel')}
+            title={
+              !toneAllowed
+                ? 'Tom narrativo desativado compulsoriamente pelo Kernel de Realidade (INV-31)'
+                : `Alternar tom narrativo (Atual: ${narrativeMode === 'painel' ? 'Voz do Painel' : 'Neutro Direto'})`
+            }
+            style={{
+              padding: '8px 12px',
+              borderRadius: 8,
+              fontSize: 12,
+              fontWeight: 600,
+              background:
+                narrativeMode === 'painel' && toneAllowed
+                  ? 'rgba(212, 175, 55, 0.15)'
+                  : 'rgba(255, 255, 255, 0.05)',
+              border:
+                narrativeMode === 'painel' && toneAllowed
+                  ? '1px solid #D4AF37'
+                  : '1px solid rgba(255, 255, 255, 0.15)',
+              color: narrativeMode === 'painel' && toneAllowed ? '#D4AF37' : '#94A3B8',
+              cursor: 'pointer',
+              display: 'flex',
+              alignItems: 'center',
+              gap: 6,
+            }}
+          >
+            Tom: {toneAllowed ? (narrativeMode === 'painel' ? 'Painel' : 'Neutro') : 'Neutro (Trava Kernel)'}
           </button>
 
           <button
