@@ -10,6 +10,8 @@ import { useFinanceStore } from '../../stores/useFinanceStore';
 import { useHealthStore } from '../../stores/useHealthStore';
 import { useJournalStore } from '../../stores/useJournalStore';
 import { useScheduleStore } from '../../stores/useScheduleStore';
+import { useM2GStore } from '../../stores/useM2GStore';
+import { isFeatureEnabled } from '../../lib/feature-flags';
 import {
   Database, Download, Loader2, Shield, Trash2, AlertTriangle, LogOut,
   Sparkles, Clock,
@@ -23,7 +25,7 @@ import {
   type ExportScope,
 } from '../../lib/data-export';
 
-const SCOPE_OPTIONS: Array<{ value: ExportScope; label: string }> = [
+const BASE_SCOPE_OPTIONS: Array<{ value: ExportScope; label: string }> = [
   { value: 'all', label: 'All Data' },
   { value: 'habits', label: 'Habits' },
   { value: 'goals', label: 'Goals' },
@@ -56,6 +58,15 @@ export function SettingsDataPrivacy({ onError }: SettingsDataPrivacyProps): JSX.
   const todayMetrics = useHealthStore(s => s.todayMetrics);
   const journalEntries = useJournalStore(s => s.entries);
   const tasks = useScheduleStore(s => s.tasks);
+  const m2gDailyLog = useM2GStore(s => s.dailyLog);
+  const m2gSettings = useM2GStore(s => s.settings);
+
+  const scopeOptions = useMemo(() => {
+    if (isFeatureEnabled('m2g')) {
+      return [...BASE_SCOPE_OPTIONS, { value: 'm2g' as ExportScope, label: 'M2G (XP, Pisos, Kernel)' }];
+    }
+    return BASE_SCOPE_OPTIONS;
+  }, []);
 
   const stores = useMemo(() => ({
     habits: { habits, logs: habitLogs },
@@ -64,6 +75,13 @@ export function SettingsDataPrivacy({ onError }: SettingsDataPrivacyProps): JSX.
     health: { todayMetrics },
     journal: { entries: journalEntries },
     schedule: { tasks },
+    m2g: {
+      settings: m2gSettings ? [m2gSettings] : [],
+      daily_log: m2gDailyLog ? [m2gDailyLog] : [],
+      task_meta: [],
+      xp_ledger: [],
+      kernel_events: [],
+    },
   }), [habits, habitLogs, goals, income, expenses, transactions, bills, todayMetrics, journalEntries, tasks]);
 
   const stats = useMemo(() => getExportStats(stores), [stores]);
@@ -98,6 +116,7 @@ export function SettingsDataPrivacy({ onError }: SettingsDataPrivacyProps): JSX.
     if (exportScope === 'finances') return stats.transactions;
     if (exportScope === 'health') return stats.healthEntries;
     if (exportScope === 'journal') return stats.journalEntries;
+    if (exportScope === 'm2g') return stats.m2gEntries ?? 0;
     return 0;
   }, [exportScope, stats]);
 
@@ -124,7 +143,7 @@ export function SettingsDataPrivacy({ onError }: SettingsDataPrivacyProps): JSX.
         <div style={{ marginBottom: 12 }}>
           <label style={{ fontSize: 11, color: 'var(--text-muted)', fontWeight: 500, textTransform: 'uppercase', letterSpacing: '0.5px', display: 'block', marginBottom: 6 }}>Scope</label>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-            {SCOPE_OPTIONS.map(opt => (
+            {scopeOptions.map(opt => (
               <button
                 key={opt.value}
                 onClick={() => setExportScope(opt.value)}

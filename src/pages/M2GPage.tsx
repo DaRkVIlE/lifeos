@@ -12,12 +12,14 @@ import {
   Plus,
   CalendarCheck,
   LifeBuoy,
+  Download,
 } from 'lucide-react';
 import type { OperationalMode, M2GTaskMeta } from '../lib/m2g/types';
 import { getModeChangeDescription, CLIMA_LABELS } from '../lib/m2g/daily-log';
 import { DailyCheckinModal } from '../components/m2g/DailyCheckinModal';
 import { MissionForm } from '../components/m2g/MissionForm';
 import { G7EmergencyModal } from '../components/m2g/G7EmergencyModal';
+import { buildM2GJsonExport, downloadM2GFile } from '../lib/m2g/export';
 
 export const M2GPage: React.FC = () => {
   const enabled = isFeatureEnabled('m2g');
@@ -27,6 +29,7 @@ export const M2GPage: React.FC = () => {
   const dailyLog = useM2GStore((s) => s.dailyLog);
   const setMode = useM2GStore((s) => s.setMode);
   const setKernelStatus = useM2GStore((s) => s.setKernelStatus);
+  const settings = useM2GStore((s) => s.settings);
 
   const [isCheckinOpen, setIsCheckinOpen] = useState(false);
   const [isMissionFormOpen, setIsMissionFormOpen] = useState(false);
@@ -55,6 +58,20 @@ export const M2GPage: React.FC = () => {
       setMode(pendingMode);
       setPendingMode(null);
     }
+  };
+
+  const handleExportBackup = () => {
+    const payload = buildM2GJsonExport(
+      {
+        m2g_settings: settings ? [settings] : [],
+        m2g_task_meta: tasks,
+        m2g_xp_ledger: [],
+        m2g_daily_log: dailyLog ? [dailyLog] : [],
+        m2g_kernel_events: [],
+      },
+      { excludeAltar: true, maskUserId: true }
+    );
+    downloadM2GFile(payload, 'json');
   };
 
   const triggerEmergency = () => {
@@ -128,6 +145,27 @@ export const M2GPage: React.FC = () => {
           >
             <CalendarCheck size={16} color="#38BDF8" />
             Registro Diário (2 min)
+          </button>
+
+          <button
+            onClick={handleExportBackup}
+            title="Exportar backup offline M2G (JSON consolidado)"
+            style={{
+              padding: '8px 14px',
+              borderRadius: 8,
+              fontSize: 13,
+              fontWeight: 600,
+              background: '#1E293B',
+              border: '1px solid rgba(255,255,255,0.15)',
+              color: '#F8FAFC',
+              cursor: 'pointer',
+              display: 'flex',
+              alignItems: 'center',
+              gap: 8,
+            }}
+          >
+            <Download size={16} color="#A78BFA" />
+            Backup M2G
           </button>
 
           <button
