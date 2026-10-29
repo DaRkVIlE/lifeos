@@ -11,12 +11,13 @@ import {
   Flame,
   Plus,
   CalendarCheck,
-  CheckCircle,
+  LifeBuoy,
 } from 'lucide-react';
 import type { OperationalMode, M2GTaskMeta } from '../lib/m2g/types';
 import { getModeChangeDescription, CLIMA_LABELS } from '../lib/m2g/daily-log';
 import { DailyCheckinModal } from '../components/m2g/DailyCheckinModal';
 import { MissionForm } from '../components/m2g/MissionForm';
+import { G7EmergencyModal } from '../components/m2g/G7EmergencyModal';
 
 export const M2GPage: React.FC = () => {
   const enabled = isFeatureEnabled('m2g');
@@ -25,6 +26,7 @@ export const M2GPage: React.FC = () => {
   const kernelStatus = useM2GStore((s) => s.kernelStatus);
   const dailyLog = useM2GStore((s) => s.dailyLog);
   const setMode = useM2GStore((s) => s.setMode);
+  const setKernelStatus = useM2GStore((s) => s.setKernelStatus);
 
   const [isCheckinOpen, setIsCheckinOpen] = useState(false);
   const [isMissionFormOpen, setIsMissionFormOpen] = useState(false);
@@ -55,6 +57,10 @@ export const M2GPage: React.FC = () => {
     }
   };
 
+  const triggerEmergency = () => {
+    setKernelStatus('g7');
+  };
+
   return (
     <div style={{ padding: '24px 32px', maxWidth: 1200, margin: '0 auto', color: '#F8FAFC' }}>
       {/* Header */}
@@ -82,6 +88,28 @@ export const M2GPage: React.FC = () => {
 
         {/* Action Buttons & Current Mode Badge */}
         <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+          {/* Botão Permanente de Ajuda Imediata (AC3 / INV-01) */}
+          <button
+            onClick={triggerEmergency}
+            title="Acionar ajuda imediata e pausar o sistema (G7)"
+            style={{
+              padding: '8px 14px',
+              borderRadius: 8,
+              fontSize: 12,
+              fontWeight: 700,
+              background: 'rgba(239, 68, 68, 0.15)',
+              border: '1px solid #EF4444',
+              color: '#FCA5A5',
+              cursor: 'pointer',
+              display: 'flex',
+              alignItems: 'center',
+              gap: 6,
+            }}
+          >
+            <LifeBuoy size={16} color="#EF4444" />
+            Ajuda Imediata
+          </button>
+
           <button
             onClick={() => setIsCheckinOpen(true)}
             style={{
@@ -236,7 +264,7 @@ export const M2GPage: React.FC = () => {
             {dailyLog?.journal_short ? 'Registrada no diário' : 'Aguardando ação (2 a 12 min)'}
           </div>
           <div style={{ fontSize: 12, color: '#94A3B8' }}>
-            Apenas 1 micro-missão para quebrar inércia
+            Apenas 1 micro-passo para quebrar inércia
           </div>
         </div>
       </div>
@@ -422,6 +450,12 @@ export const M2GPage: React.FC = () => {
 
       {/* Daily Check-in Modal */}
       <DailyCheckinModal isOpen={isCheckinOpen} onClose={() => setIsCheckinOpen(false)} />
+
+      {/* G7 Fullscreen Emergency Modal (AC2 / INV-01 / INV-17) */}
+      <G7EmergencyModal
+        isOpen={kernelStatus === 'g7'}
+        onAcknowledge={() => setKernelStatus('none')}
+      />
     </div>
   );
 };
