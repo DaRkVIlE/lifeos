@@ -9,5 +9,6 @@ export * from './mission-validator';
 export * from './daily-log';
 export * from './crisis-terms';
 export * from './kernel';
+export * from './companion';
 export * from './i18n/pt-BR';
 export { isFeatureEnabled, featureFlags } from '../feature-flags';
