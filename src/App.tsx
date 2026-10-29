@@ -59,6 +59,7 @@ import { useSyncOnReconnect } from './hooks/useSyncOnReconnect';
 import { WelcomeWizard } from './components/WelcomeWizard';
 import './components/WelcomeWizard.css';
 import { registerPreload } from './utils/preload';
+import { isFeatureEnabled } from './lib/feature-flags';
 
 import './App.css';
 
@@ -174,6 +175,10 @@ const Sage = lazyRetry(sageLoader);
 const yearInReviewLoader = () => import('./pages/YearInReview');
 registerPreload('/year-in-review', yearInReviewLoader);
 const YearInReview = lazyRetry(yearInReviewLoader);
+
+const m2gLoader = () => import('./pages/M2GPage').then(m => ({ default: m.M2GPage }));
+registerPreload('/m2g', m2gLoader);
+const M2GPage = lazyRetry(m2gLoader);
 
 const LazyFeedbackButton = lazyRetry(() => import('./components/FeedbackButton').then(m => ({ default: m.FeedbackButton })));
 const LazyFlipperCheckin = lazyRetry(() => import('./components/FlipperCheckin').then(m => ({ default: m.FlipperCheckin })));
@@ -480,6 +485,9 @@ function AppRoutes() {
             <Route path="/work/*" element={<PageErrorBoundary pageName="Work"><Suspense fallback={<WorkSkeleton />}><WorkPage /></Suspense></PageErrorBoundary>} />
             <Route path="/social" element={<PageErrorBoundary pageName="Social"><Suspense fallback={<SocialSkeleton />}><SocialPage /></Suspense></PageErrorBoundary>} />
             <Route path="/social/profile" element={<PageErrorBoundary pageName="ProfileSetup"><ProfileSetupPage /></PageErrorBoundary>} />
+            {isFeatureEnabled('m2g') && (
+              <Route path="/m2g" element={<PageErrorBoundary pageName="M2G"><Suspense fallback={<PageSkeleton />}><M2GPage /></Suspense></PageErrorBoundary>} />
+            )}
           </Route>
           {/* Setup routes — accessible from dashboard phase tracker */}
           <Route path="/setup" element={<SetupHub />} />

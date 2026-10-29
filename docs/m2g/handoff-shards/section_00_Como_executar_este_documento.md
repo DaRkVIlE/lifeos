@@ -1,0 +1,18 @@
+﻿## 0. Como executar este documento
+
+1. **Leia o documento inteiro antes de agir.** Ele funciona como PRD, arquitetura e backlog. Converta-o em artefatos nativos do aiox-core (epics e stories) usando os templates locais, por exemplo `story-tmpl.yaml`, `agent-handoff-tmpl.yaml` e `STORY-TEMPLATE-V2-SPECIFICATION.md`. Segundo a documentação pública consultada em 28/10/2026, esses arquivos ficam sob `.aiox-core/` (antes do rebrand, `.aios-core/`). **Verifique localmente qual diretório existe e use o que existir.**
+2. **Precedência de formato:** se o formato de story/epic do framework divergir do usado aqui, o framework vence no formato. Em conteúdo e regras, vencem este documento e a doutrina.
+3. **Antes de qualquer código**, leia `constitution.md`, `core-config.yaml` e a matriz de autoridade dos agentes do framework. A documentação pública indica que operações de git push e criação de PR são exclusivas do @devops. **Confirme o texto vigente** e respeite-o.
+4. **Ordem de execução:** o Epic 0 (descoberta) bloqueia todo o resto. Os pontos marcados **\[GATE-H\]** exigem decisão humana: o agente para, registra o estado e pede aprovação.
+5. **Processo do LifeOS (obrigatório):** o `DEVELOPMENT.md` do repositório vale como regra. Branch `develop` para trabalho ativo, branches `feature/*`, nada em `master`, migrations numeradas e **somente aditivas**, cada uma com rollback, features atrás de flag, RLS sempre ligada.
+6. **Um patch por vez.** Uma story por branch, uma camada nova por vez. Isso reflete a regra-mãe da doutrina (item 52) e a regra anti-configuração (item 54).
+7. **Este documento foi escrito sem ler o código-fonte do LifeOS** (`src/`, `backend/`). Tudo que depende de código está listado como incógnita (seção 3.2) e deve ser resolvido no Epic 0. **Não presuma; verifique.**
+8. **Teste dos 5 Pilares (doutrina, item 73)** em todo PR (story E1.11). Regra que cai em armadilha (aleatoriedade, perda, expiração por horário) é devolvida.
+9. **Cuidado de saúde urgente não espera fase:** o Earthrealm (Epic 6) só entra na Fase 3, mas a Ficha de Boss Real (A.13) é usada em papel desde a Fase 0.
+10. **Onboarding e camada cognitiva (seção 18):** o handoff de estratégia foi incorporado como **relato secundário, não verificado**. Nada dele vira requisito antes da story **E0.9**. O M2G já tem fases próprias (0 a 4) que cumprem o papel de onboarding; a entrevista de fundação (E2.9) e a camada cognitiva (Epic 7) são **opcionais, posteriores aos gates H1 e H2** e subordinadas ao Kernel (INV-27).
+11. **Camada narrativa (seção 19):** o Prólogo do GABE OS é a **Parte 0.5 da doutrina 6.1.0 (R3), toda \[H\]**, e pertence à Camada Narrativa. Ele **não cria mecânica, fórmula nem métrica**: só dá nome ao que já existe. A precedência é **Kernel → Pilares → Narrativa**, e a narrativa cede em qualquer conflito (INV-30). **G7 e Alerta Vermelho desligam o tom** (INV-31). A numeração D-33 a D-39 pertence à **doutrina (Prólogo)**; as decisões deste handoff começam em D-40.
+12. **Atlas da Jornada (seção 20):** o Atlas R3.3 é **conteúdo e camada narrativa**, posição 3,5 da precedência. Nada dele vira requisito antes das decisões D-52 a D-63. Ele nunca antecipa fases da doutrina: **Earthrealm, Austeridade, Forja e loja só no app a partir da Fase 3**.
+13. **Calibração do LifeOS-Harness (seção 21):** mapeamento conceitual feito **só a partir do README** de `danielmiessler/LifeOS`, relato secundário (posição 7 da seção 2). **Nenhuma instalação, importação, cópia ou dependência** antes do \[GATE-H7\], de D-42, D-43 e E0.5 (D-66). A leitura de licença, estrutura e código é a E0.9, tarefa 4. As decisões novas são D-64 a D-66.
+
+---
+

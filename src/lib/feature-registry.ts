@@ -1,3 +1,4 @@
+import { isFeatureEnabled } from './feature-flags';
 /**
  * LifeOS Feature Registry — Single source of truth for navigation.
  *
@@ -213,6 +214,22 @@ const FEATURES: FeatureModule[] = [
     sidebarOrder: 12,
     mobileNavOrder: 12,
     revealAfterDays: 0, // Always visible — the oracle is for everyone
+  },
+  {
+    id: 'm2g',
+    name: 'M2G-I 6.1',
+    route: '/m2g',
+    icon: 'Compass',
+    color: '#D4AF37',
+    get enabled() {
+      return isFeatureEnabled('m2g');
+    },
+    requiresAuth: true,
+    showInSidebar: true,
+    showInMobileNav: true,
+    mobileNavGroup: 'more-growth',
+    sidebarOrder: 13,
+    mobileNavOrder: 13,
   },
   {
     id: 'settings',
