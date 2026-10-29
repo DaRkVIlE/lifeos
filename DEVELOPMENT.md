@@ -100,7 +100,14 @@ The web app is served from TWO paths on AWS:
 | # | Date | Description | Applied |
 |---|------|-------------|---------|
 | 001 | 2026-02-10 | Initial schema (23 tables) | ✅ |
-| 002 | TBD | (next migration goes here) | |
+| 002 | 2026-02-12 | Health domain tables | ✅ |
+| 003 | 2026-02-15 | Feedback system | ✅ |
+| 004 | 2026-02-20 | Onboarding conversations | ✅ |
+| 005 | 2026-02-25 | Source tracking | ✅ |
+| 006 | 2026-03-01 | Gamification & Systems schema | ✅ |
+| 007 | 2026-03-10 | Vehicles schema | ✅ |
+| 009 | 2026-03-25 | Goals Revolution & NLP Decomposer | ✅ |
+| 010 | 2026-10-29 | M2G-I 6.1 core satellites (m2g_settings, m2g_task_meta, m2g_xp_ledger, m2g_daily_log, m2g_kernel_events) | ⏳ Unapplied (Local code only, Gate H0 approved) |
 
 ## Pre-Deploy Checklist
 - [ ] All tests pass locally

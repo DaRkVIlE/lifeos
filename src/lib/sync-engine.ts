@@ -120,6 +120,13 @@ const SYNC_TABLES: TableName[] = [
   'unified_events',    // Activity log entries
   'event_completions', // XP award records for live activity
   'ai_insights',       // AI-generated insights
+
+  // Tier 4: M2G Foundation (Satellite Tables)
+  'm2g_settings',
+  'm2g_daily_log',
+  'm2g_kernel_events',
+  'm2g_task_meta',
+  'm2g_xp_ledger',
 ];
 
 // Tables that were previously synced but no longer are — clean up their retry queue entries
@@ -178,6 +185,11 @@ const STATIC_COLUMNS: Record<string, Set<string>> = {
   unified_events: new Set(['id','user_id','type','timestamp','title','details','source','is_deleted','created_at','updated_at','module_source']),
   event_completions: new Set(['id','user_id','schedule_event_id','event_type','duration_min','xp_awarded','metadata','completed_at','created_at']),
   ai_insights: new Set(['id','user_id','type','title','content','data','source','is_read','is_dismissed','created_at','updated_at']),
+  m2g_settings: new Set(['user_id','phase','mode','baseline_start','xp_activated_at','narrative_mode','config','created_at','updated_at']),
+  m2g_task_meta: new Set(['task_id','user_id','d','u','f','d_initial','u_initial','f_initial','attr_primary','attr_secondary','skills','min_mission','is_engineering','costs_floor','tags','region_key','boss_real_id','evidence_required','intrinsic','forja_sub','prerequisite','created_at','updated_at']),
+  m2g_xp_ledger: new Set(['id','user_id','task_id','occurred_on','kind','xp','rp','attr_primary','xp_primary','attr_secondary','xp_secondary','engineering_raw','evidence','created_at']),
+  m2g_daily_log: new Set(['id','user_id','day','clima','bioma','mode','sleep_hours','floors','floors_failed','min_mission_done','impulse_episodes','failed_reduction_attempts','real_damage','persistent_insomnia','adverse_flags','evidence_of_progress','next_adjustment','created_at','updated_at']),
+  m2g_kernel_events: new Set(['id','user_id','evaluated_on','triggers','level','details','acknowledged_at','created_at']),
   user_profiles: new Set(['user_id','display_name','occupation','primary_focus','onboarding_complete','preferences','email','full_name','avatar_url','timezone','subscription_tier','stripe_customer_id','subscription_id','subscription_expires_at','created_at','updated_at']),
 };
 
