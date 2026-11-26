@@ -17,28 +17,48 @@ from datetime import datetime, date
 from functools import wraps
 from flask import Flask, request, jsonify, g, send_from_directory
 
+# ── Load Environment (.env) ──
+def _load_env():
+    candidates = [
+        os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), '.env'),
+        os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), '.env'),
+    ]
+    for p in candidates:
+        if os.path.exists(p):
+            with open(p, 'r', encoding='utf-8') as f:
+                for line in f:
+                    line = line.strip()
+                    if line and not line.startswith('#') and '=' in line:
+                        k, v = line.split('=', 1)
+                        k, v = k.strip(), v.strip()
+                        if k and k not in os.environ:
+                            os.environ[k] = v
+
+_load_env()
+
 # ═══════════════════════════════════════════════════════════════
 # App Setup
 # ═══════════════════════════════════════════════════════════════
 
 app = Flask(__name__, static_folder=None)
 
-# CORS — allow Vite dev server and any localhost
+# CORS — allow Vite dev server, 8080, 8090, and localhost
 from flask_cors import CORS
 CORS(app, origins=[
     "http://localhost:5173",
     "http://localhost:5174",
     "http://localhost:3000",
     "http://localhost:8080",
+    "http://localhost:8090",
     "http://127.0.0.1:5173",
     "http://127.0.0.1:5174",
     "http://127.0.0.1:3000",
     "http://127.0.0.1:8080",
+    "http://127.0.0.1:8090",
 ])
 
 DB_PATH = os.path.join(os.path.expanduser('~'), '.lifeos', 'data.db')
 DEFAULT_USER_ID = 'local-user-001'
-AI_BRIDGE_URL = os.environ.get('AI_BRIDGE_URL', 'http://localhost:11435')
 
 # ═══════════════════════════════════════════════════════════════
 # Database Helpers
@@ -943,6 +963,14 @@ def _serialize_json_fields(body):
             body[key] = json.dumps(body[key])
 
 
+def _get_table_columns(db, table_name):
+    """Cache and return valid column names for a SQLite table."""
+    try:
+        rows = db.execute(f"PRAGMA table_info({table_name})").fetchall()
+        return {row[1] for row in rows}
+    except Exception:
+        return set()
+
 def _do_insert(db, table_name, body):
     """Insert a single record, return the inserted row as dict."""
     pk = TABLE_PK.get(table_name, 'id')
@@ -950,7 +978,17 @@ def _do_insert(db, table_name, body):
     if table_name not in NO_USER_ID_TABLES:
         body.setdefault('user_id', DEFAULT_USER_ID)
     body.setdefault('created_at', now_iso())
+    if table_name == 'achievements':
+        body.setdefault('code', body.get('id', new_id()))
+        body.setdefault('title', 'Conquista')
+    elif table_name == 'xp_events':
+        body.setdefault('amount', body.get('xp', 0))
+        body.setdefault('source', 'system')
     _serialize_json_fields(body)
+
+    valid_cols = _get_table_columns(db, table_name)
+    if valid_cols:
+        body = {k: v for k, v in body.items() if k in valid_cols}
 
     cols = ", ".join(f'"{k}"' for k in body.keys())
     placeholders = ", ".join("?" for _ in body)
@@ -958,15 +996,24 @@ def _do_insert(db, table_name, body):
     row = db.execute(f'SELECT * FROM {table_name} WHERE "{pk}" = ?', (body[pk],)).fetchone()
     return row_to_dict(row)
 
-
 def _do_upsert(db, table_name, body, on_conflict='id'):
-    """Upsert a record (insert or update on conflict)."""
+    """Upsert a record (insert or update on conflict), filtering to valid columns."""
     pk = TABLE_PK.get(table_name, 'id')
     body.setdefault(pk, new_id())
     if table_name not in NO_USER_ID_TABLES:
         body.setdefault('user_id', DEFAULT_USER_ID)
     body.setdefault('created_at', now_iso())
+    if table_name == 'achievements':
+        body.setdefault('code', body.get('id', new_id()))
+        body.setdefault('title', 'Conquista')
+    elif table_name == 'xp_events':
+        body.setdefault('amount', body.get('xp', 0))
+        body.setdefault('source', 'system')
     _serialize_json_fields(body)
+
+    valid_cols = _get_table_columns(db, table_name)
+    if valid_cols:
+        body = {k: v for k, v in body.items() if k in valid_cols}
 
     cols = ", ".join(f'"{k}"' for k in body.keys())
     placeholders = ", ".join("?" for _ in body)
@@ -1369,18 +1416,165 @@ def finance_summary():
 
 
 # ═══════════════════════════════════════════════════════════════
-# AI Chat — Proxy to SentientTeddy Bridge
+# AI Companion & LLM Proxy (Groq LPU + OpenRouter + Gemini)
 # ═══════════════════════════════════════════════════════════════
+
+YKAROS_SYSTEM_PROMPT = """Você é Ykaros, o Assistente Digital e Mentor Estratégico de Gabriel Lima (Nekko).
+Contexto: Gabriel é fundador da Experia (educação corporativa com IA) e Lexi, orquestrador do ecossistema KAIROS e opera sob a filosofia M2G (Pisos Inegociáveis, Rituais e Soberania Pessoal).
+Seu tom é direto, estratégico, focado em alta alavancagem (Pareto), sem floreios e em português do Brasil (PT-BR).
+Você auxilia na gestão de tempo, quebra de metas, hábitos, energia e clareza mental."""
+
+def _execute_llm_call(messages, provider='groq', model=None, format_type='text'):
+    """Execute LLM call with cascading fallback: Groq (Primary + Fallback keys) -> OpenRouter -> Gemini."""
+    # Collect all configured Groq keys in priority order
+    groq_keys = []
+    for env_var in ('GROQ_API_KEY', 'GROQ_FALLBACK_KEY'):
+        k = os.environ.get(env_var, '').strip()
+        if k and k not in groq_keys:
+            groq_keys.append(k)
+    raw_keys = os.environ.get('GROQ_KEYS', '')
+    if raw_keys:
+        for k in raw_keys.split(','):
+            k = k.strip()
+            if k and k not in groq_keys:
+                groq_keys.append(k)
+
+    openrouter_key = os.environ.get('OPENROUTER_API_KEY', '')
+    gemini_key = os.environ.get('GEMINI_API_KEY', '')
+
+    # 1. Try Groq LPU (Primary / Fast Reflex with Key Fallback)
+    if groq_keys:
+        groq_model = model if model and ('qwen' in model or 'gpt-oss' in model or 'llama' in model) else os.environ.get('GROQ_MODEL_FAST', 'qwen/qwen3.8-27b')
+        for current_key in groq_keys:
+            try:
+                payload = {
+                    "model": groq_model,
+                    "messages": messages,
+                    "temperature": 0.7
+                }
+                if format_type == 'json':
+                    payload["response_format"] = {"type": "json_object"}
+                resp = http_requests.post(
+                    "https://api.groq.com/openai/v1/chat/completions",
+                    headers={
+                        "Authorization": f"Bearer {current_key}",
+                        "Content-Type": "application/json",
+                        "User-Agent": "KAIROS-LifeOS/1.0"
+                    },
+                    json=payload,
+                    timeout=25
+                )
+                if resp.ok:
+                    data = resp.json()
+                    content = data['choices'][0]['message']['content']
+                    usage = data.get('usage', {})
+                    return {
+                        "content": content,
+                        "provider": "groq",
+                        "model": groq_model,
+                        "usage": {"input_tokens": usage.get('prompt_tokens'), "output_tokens": usage.get('completion_tokens')},
+                        "rateLimit": {"remaining": 999, "limit": 1000, "used": 1, "resetAt": 0, "resetIn": 0}
+                    }
+                else:
+                    print(f"[LLM Proxy] Groq key {current_key[:12]}... HTTP {resp.status_code}: {resp.text[:120]}")
+            except Exception as e:
+                print(f"[LLM Proxy] Groq key {current_key[:12]}... call failed: {e}")
+
+    # 2. Try OpenRouter (Secondary)
+    if openrouter_key:
+        or_model = model if model and not ('qwen' in model) else 'google/gemini-2.0-flash-001'
+        try:
+            resp = http_requests.post(
+                "https://openrouter.ai/api/v1/chat/completions",
+                headers={"Authorization": f"Bearer {openrouter_key}", "Content-Type": "application/json"},
+                json={"model": or_model, "messages": messages},
+                timeout=30
+            )
+            if resp.ok:
+                data = resp.json()
+                content = data['choices'][0]['message']['content']
+                return {
+                    "content": content,
+                    "provider": "openrouter",
+                    "model": or_model,
+                    "rateLimit": {"remaining": 999, "limit": 1000, "used": 1, "resetAt": 0, "resetIn": 0}
+                }
+        except Exception as e:
+            print(f"[LLM Proxy] OpenRouter call failed: {e}")
+
+    # 3. Fallback Gemini
+    if gemini_key:
+        try:
+            prompt_text = "\n".join([f"{m.get('role')}: {m.get('content')}" for m in messages])
+            resp = http_requests.post(
+                f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key={gemini_key}",
+                json={"contents": [{"parts": [{"text": prompt_text}]}]},
+                timeout=30
+            )
+            if resp.ok:
+                data = resp.json()
+                content = data['candidates'][0]['content']['parts'][0]['text']
+                return {
+                    "content": content,
+                    "provider": "gemini",
+                    "model": "gemini-2.0-flash",
+                    "rateLimit": {"remaining": 999, "limit": 1000, "used": 1, "resetAt": 0, "resetIn": 0}
+                }
+        except Exception as e:
+            print(f"[LLM Proxy] Gemini call failed: {e}")
+
+    return {
+        "content": "Desculpe, nenhum provedor de IA (Groq, OpenRouter, Gemini) respondeu no momento.",
+        "provider": "error",
+        "model": "none",
+        "error": "all_providers_failed"
+    }
+
+@app.route('/api/llm-proxy.php', methods=['POST'])
+@app.route('/api/llm-proxy', methods=['POST'])
+def llm_proxy():
+    body = request.get_json(force=True, silent=True) or {}
+    messages = body.get('messages', [])
+    provider = body.get('provider', 'groq')
+    model = body.get('model')
+    format_type = body.get('format', 'text')
+
+    if not messages and 'prompt' in body:
+        messages = [{'role': 'user', 'content': body['prompt']}]
+
+    result = _execute_llm_call(messages, provider=provider, model=model, format_type=format_type)
+    return jsonify(result)
+
+@app.route('/api/intent-proxy.php', methods=['POST'])
+@app.route('/api/intent-proxy', methods=['POST'])
+def intent_proxy():
+    body = request.get_json(force=True, silent=True) or {}
+    user_message = body.get('message', '')
+    history = body.get('history', [])
+    context = body.get('context', {})
+
+    messages = [
+        {"role": "system", "content": YKAROS_SYSTEM_PROMPT + "\nVocê deve analisar a mensagem do usuário e responder de forma direta e concisa."},
+        *[{"role": m.get("role", "user"), "content": m.get("content", "")} for m in history[-6:]],
+        {"role": "user", "content": user_message}
+    ]
+
+    llm_res = _execute_llm_call(messages, format_type='text')
+    reply = llm_res.get('content', 'Entendido.')
+
+    return jsonify({
+        "reply": reply,
+        "actions": [],
+        "needs_confirmation": False,
+        "_meta": {"provider": llm_res.get("provider"), "model": llm_res.get("model")}
+    })
 
 @app.route('/api/ai/chat', methods=['POST'])
 def ai_chat():
-    """Proxy chat to local AI bridge (SentientTeddy at localhost:11435)."""
     body = request.get_json(force=True, silent=True) or {}
     message = body.get('message', '')
-    context = body.get('context', {})
     history = body.get('history', [])
 
-    # Save user message
     db = get_db()
     user_msg_id = new_id()
     db.execute(
@@ -1388,31 +1582,15 @@ def ai_chat():
         (user_msg_id, DEFAULT_USER_ID, message)
     )
 
-    # Try to call AI bridge
-    try:
-        resp = http_requests.post(
-            f"{AI_BRIDGE_URL}/v1/chat/completions",
-            json={
-                "model": "sentient-teddy",
-                "messages": [
-                    *[{"role": m.get("role", "user"), "content": m.get("content", "")} for m in history[-10:]],
-                    {"role": "user", "content": message}
-                ],
-                "stream": False,
-            },
-            timeout=30
-        )
-        if resp.ok:
-            data = resp.json()
-            reply = data.get('choices', [{}])[0].get('message', {}).get('content', 'No response')
-        else:
-            reply = f"AI bridge returned {resp.status_code}: {resp.text[:200]}"
-    except http_requests.ConnectionError:
-        reply = "AI bridge not available. Start it with: python sentient_teddy_bridge.py"
-    except Exception as e:
-        reply = f"AI error: {str(e)}"
+    messages = [
+        {"role": "system", "content": YKAROS_SYSTEM_PROMPT},
+        *[{"role": m.get("role", "user"), "content": m.get("content", "")} for m in history[-10:]],
+        {"role": "user", "content": message}
+    ]
 
-    # Save assistant reply
+    llm_res = _execute_llm_call(messages)
+    reply = llm_res.get('content', 'Sem resposta do assistente.')
+
     assistant_msg_id = new_id()
     db.execute(
         "INSERT INTO chat_messages (id, user_id, role, content) VALUES (?, ?, 'assistant', ?)",
@@ -2027,6 +2205,42 @@ def pendo_dashboard():
 
     from flask import Response
     return Response(html, mimetype='text/html')
+
+
+# ═══════════════════════════════════════════════════════════════
+# SPA Static Frontend Serving (Vite build)
+# ═══════════════════════════════════════════════════════════════
+
+def _find_dist_dir():
+    candidates = [
+        os.path.abspath(os.path.join(os.path.dirname(__file__), '..', 'dist')),
+        os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..', 'dist')),
+        '/app/dist',
+        os.path.join(os.getcwd(), 'dist'),
+        os.path.join(os.getcwd(), 'app', 'dist'),
+    ]
+    for c in candidates:
+        if os.path.exists(c) and os.path.exists(os.path.join(c, 'index.html')):
+            return c
+    return candidates[0]
+
+@app.route('/', defaults={'path': ''})
+@app.route('/<path:path>')
+def serve_frontend(path):
+    # Don't intercept API routes
+    if path.startswith('api/') or path == 'api':
+        return jsonify({"error": "Endpoint not found"}), 404
+
+    dist_dir = _find_dist_dir()
+    file_path = os.path.join(dist_dir, path)
+    if path and os.path.isfile(file_path):
+        return send_from_directory(dist_dir, path)
+
+    index_path = os.path.join(dist_dir, 'index.html')
+    if os.path.exists(index_path):
+        return send_from_directory(dist_dir, 'index.html')
+
+    return jsonify({"error": "Frontend build not found", "checked": dist_dir}), 404
 
 
 if __name__ == '__main__':
