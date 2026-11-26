@@ -5,26 +5,25 @@ declare const __IS_ELECTRON__: boolean;
 const _IS_TAURI = typeof __IS_TAURI__ !== 'undefined' && __IS_TAURI__;
 const _IS_ELECTRON = typeof __IS_ELECTRON__ !== 'undefined' && __IS_ELECTRON__;
 
-// In Tauri mode, the Supabase cloud client is never used (data-access routes to
-// tauri-api.ts). Use a dummy URL and disable all background network activity to
-// prevent "Connection refused" errors from autoRefreshToken hitting localhost:8080.
+// In Tauri mode or local-API mode without Supabase credentials, the Supabase cloud client
+// is not used. Use a safe dummy URL and disable background network activity.
 // In Electron mode, we NEED the real Supabase client for Google OAuth token exchange.
-const _NOOP_MODE = _IS_TAURI && !_IS_ELECTRON;
-const SUPABASE_URL = _NOOP_MODE ? 'https://noop.invalid' : (import.meta.env.VITE_SUPABASE_URL || '');
-const SUPABASE_ANON_KEY = _NOOP_MODE ? 'noop' : (import.meta.env.VITE_SUPABASE_ANON_KEY || '');
+const _NOOP_MODE = (_IS_TAURI && !_IS_ELECTRON) || !import.meta.env.VITE_SUPABASE_URL || import.meta.env.VITE_USE_LOCAL_API === 'true';
+const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL || 'https://placeholder.supabase.co';
+const SUPABASE_ANON_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.e30.placeholder';
 
 // Warn but don't throw — local-api mode may import this module but never use it
-if (!_IS_TAURI && !SUPABASE_URL || !SUPABASE_ANON_KEY) {
+if (!_IS_TAURI && (!import.meta.env.VITE_SUPABASE_URL || !import.meta.env.VITE_SUPABASE_ANON_KEY)) {
   if (!import.meta.env.VITE_USE_LOCAL_API && !import.meta.env.VITE_API_BASE_URL) {
-    console.error('[supabase] Missing VITE_SUPABASE_URL or VITE_SUPABASE_ANON_KEY — Supabase client will not work');
+    console.warn('[supabase] Missing VITE_SUPABASE_URL or VITE_SUPABASE_ANON_KEY — running in local mode');
   }
 }
 
 export const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
   auth: {
-    autoRefreshToken: !_IS_TAURI,
-    persistSession: !_IS_TAURI,
-    detectSessionInUrl: !_IS_TAURI,
+    autoRefreshToken: !_NOOP_MODE,
+    persistSession: !_NOOP_MODE,
+    detectSessionInUrl: !_NOOP_MODE,
     // Electron uses implicit flow: tokens come directly in the URL hash fragment
     // so the popup handler can extract them without a server-side code exchange.
     // Web uses PKCE for better security.

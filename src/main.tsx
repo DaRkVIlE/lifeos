@@ -13,6 +13,8 @@ import { initTheme } from './lib/themes';
 
 // Design tokens — must load before any other CSS so var(--token) is available everywhere
 import './styles/tokens.css';
+// Login & high-contrast tokens from live v1.50.99
+import './styles/login-contrast.css';
 
 // Install global error handlers (catches unhandled errors + promise rejections)
 installGlobalErrorHandlers()

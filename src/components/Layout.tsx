@@ -81,6 +81,20 @@ function LayoutInner() {
 
   return (
     <>
+    {/* Ambient Video Background Layer */}
+    <div className="ambient-bg-layer" aria-hidden="true">
+      <video
+        className="ambient-bg-video"
+        autoPlay
+        loop
+        muted
+        playsInline
+      >
+        <source src="/videos/bg-ambient.mp4" type="video/mp4" />
+      </video>
+      <div className="ambient-bg-overlay" />
+    </div>
+
     <div className="layout">
       {/* Skip to content link for keyboard users */}
       <a href="#main-content" className="skip-to-content" style={{ position: 'absolute', left: '-9999px', top: '-9999px', width: '1px', height: '1px', overflow: 'hidden' }}>Skip to content</a>

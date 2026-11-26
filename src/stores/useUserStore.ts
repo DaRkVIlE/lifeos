@@ -385,7 +385,7 @@ export const useUserStore = create<UserState>((set, get) => ({
     } else {
       // No stored session — check local mode preference
       const savedMode = localStorage.getItem('lifeos_user_mode');
-      if (savedMode === 'local') {
+      if (savedMode === 'local' || (import.meta.env.VITE_USE_LOCAL_API === 'true' && savedMode !== 'synced')) {
         get().initLocalMode();
       }
       // authLoading stays true until getSession() below resolves
@@ -429,8 +429,13 @@ export const useUserStore = create<UserState>((set, get) => ({
           get().fetchProfile();
         }
       } else if (!storedSession?.user) {
-        // Genuinely no session — show login
-        set({ authLoading: false });
+        const savedMode = localStorage.getItem('lifeos_user_mode');
+        if (savedMode === 'local' || (import.meta.env.VITE_USE_LOCAL_API === 'true' && savedMode !== 'synced')) {
+          get().initLocalMode();
+        } else {
+          // Genuinely no session — show login
+          set({ authLoading: false });
+        }
       }
     }).catch((err) => {
       clearTimeout(authSafetyTimer);

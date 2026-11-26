@@ -1,4 +1,4 @@
-import { defineConfig } from 'vite'
+import { defineConfig, loadEnv } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { VitePWA } from 'vite-plugin-pwa'
@@ -85,12 +85,13 @@ function academyServePlugin() {
 
 // https://vite.dev/config/
 export default defineConfig(({ mode }) => {
+  const env = loadEnv(mode, resolve(__dirname, '.'), '');
   const isDesktop = mode === 'desktop' || !!process.env.TAURI_ENV_PLATFORM || !!process.env.ELECTRON_ENV;
 
   // ─── Build-time adapter selection (TD-016) ──────────────────────────
   // Determine which DB adapter barrel to resolve '@lifeos/db-adapter' to.
   // This ensures only ONE adapter's code is included per build.
-  const _useLocalApi = process.env.VITE_USE_LOCAL_API === 'true' || !!process.env.VITE_API_BASE_URL;
+  const _useLocalApi = env.VITE_USE_LOCAL_API === 'true' || !!env.VITE_API_BASE_URL || process.env.VITE_USE_LOCAL_API === 'true' || !!process.env.VITE_API_BASE_URL;
   const _adapterPath = mode === 'desktop' && !!process.env.ELECTRON_ENV
     ? resolve(__dirname, 'src/lib/data-access/adapters/electron.ts')
     : mode === 'capacitor'
@@ -136,6 +137,22 @@ export default defineConfig(({ mode }) => {
         navigateFallback: 'index.html',
         navigateFallbackDenylist: [/^\/api/, /^\/auth/, /^\/realtime/, /^\/functions/],
         runtimeCaching: [
+          {
+            // Local & Hybrid API calls: NetworkFirst with 5s timeout, cache fallback for mobile transit resilience
+            urlPattern: /\/api\/(?!auth|llm-proxy|ai\/chat)/,
+            handler: 'NetworkFirst',
+            options: {
+              networkTimeoutSeconds: 5,
+              cacheName: 'local-api-cache',
+              expiration: {
+                maxEntries: 300,
+                maxAgeSeconds: 60 * 60 * 24, // 24 hours
+              },
+              cacheableResponse: {
+                statuses: [0, 200],
+              },
+            },
+          },
           {
             // Supabase API calls: network-first with 30s timeout, then cache fallback
             urlPattern: /^https:\/\/[a-z0-9-]+\.supabase\.co\/rest\/v1\//,

@@ -47,11 +47,11 @@ def patch_app_for_static():
     from app import app
     
     # Serve built frontend files
-    from flask import send_from_directory, send_file
+    from flask import send_from_directory, send_file, redirect
     
     @app.route('/')
     def serve_index():
-        return send_file(str(DIST_DIR / 'index.html'))
+        return redirect('/app')
     
     @app.route('/<path:path>')
     def serve_static(path):

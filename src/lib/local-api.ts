@@ -406,18 +406,32 @@ function _setStoredSession(session: AuthSession | null) {
 
 const localAuth = {
   async getUser(): Promise<{ data: { user: AuthUser | null }; error: any }> {
-    const session = _getStoredSession();
-    if (!session) return { data: { user: null }, error: null };
-
-    const res = await apiRequest<AuthUser>(`${API_BASE}/auth/user`);
-    if (res.error) {
-      return { data: { user: session.user }, error: null }; // fallback to cached
-    }
-    return { data: { user: res.data }, error: null };
+    const { data: { session } } = await this.getSession();
+    return { data: { user: session?.user || null }, error: null };
   },
 
   async getSession(): Promise<{ data: { session: AuthSession | null }; error: any }> {
-    const session = _getStoredSession();
+    let session = _getStoredSession();
+    if (!session) {
+      try {
+        const res = await apiRequest<{ user: AuthUser; access_token?: string; expires_at?: number }>(`${API_BASE}/auth/session`);
+        if (res.data?.user) {
+          session = {
+            access_token: res.data.access_token || 'local-token',
+            refresh_token: 'local-refresh-token',
+            expires_at: res.data.expires_at || 9999999999,
+            expires_in: 9999999999,
+            token_type: 'bearer',
+            user: {
+              ...res.data.user,
+              email_confirmed_at: new Date().toISOString(),
+              app_metadata: { provider: 'local' },
+            },
+          };
+          _setStoredSession(session);
+        }
+      } catch {}
+    }
     return { data: { session }, error: null };
   },
 
@@ -497,8 +511,9 @@ const localAuth = {
     _authListeners.add(callback);
 
     // Fire initial session event (like Supabase does)
-    const session = _getStoredSession();
-    setTimeout(() => callback('INITIAL_SESSION', session), 0);
+    this.getSession().then(({ data: { session } }) => {
+      setTimeout(() => callback('INITIAL_SESSION', session), 0);
+    });
 
     return {
       data: {

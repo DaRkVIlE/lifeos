@@ -280,13 +280,11 @@ export function Login() {
         )}
       </div>
 
-      {/* Desktop-only: Use Offline option */}
-      {isTauri && (
-        <button className="login-offline-btn" onClick={() => { useUserStore.getState().initLocalMode(); }} type="button">
-          <WifiOff size={16} />
-          Use Offline — local mode
-        </button>
-      )}
+      {/* Local / Offline mode option */}
+      <button className="login-offline-btn" onClick={() => { useUserStore.getState().initLocalMode(); }} type="button">
+        <WifiOff size={16} />
+        Use Offline — local mode
+      </button>
 
       {/* Bottom tagline */}
       <span className="login-tagline">The operating system for your entire life</span>
