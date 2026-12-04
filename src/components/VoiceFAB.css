@@ -1,3 +1,11 @@
+/* Hide voice FAB when AI Chat is open */
+body.ai-chat-open .voice-fab,
+html.ai-chat-open .voice-fab,
+body.ai-chat-open .voice-fab__toast,
+html.ai-chat-open .voice-fab__toast {
+  display: none !important;
+}
+
 /* Hide voice FAB when EventDrawer is open */
 body:has(.ed-drawer--open) .voice-fab {
   opacity: 0;
@@ -54,10 +62,14 @@ body:has(.jnc-switch-overlay) .voice-fab__toast {
 
 @media (max-width: 768px) {
   .voice-fab {
-    bottom: calc(148px + env(safe-area-inset-bottom, 0px));
-    right: 16px;
+    bottom: calc(var(--mobile-nav-total, 64px) + 80px);
+    right: max(16px, env(safe-area-inset-right, 0px));
     width: 38px;
     height: 38px;
+  }
+  .voice-fab__toast {
+    bottom: calc(var(--mobile-nav-total, 64px) + 132px);
+    right: max(16px, env(safe-area-inset-right, 0px));
   }
 }
 

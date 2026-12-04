@@ -42,9 +42,9 @@ _load_env()
 
 app = Flask(__name__, static_folder=None)
 
-# CORS — allow Vite dev server, 8080, 8090, and localhost
+# CORS — allow Vite dev server, localhost, Railway production, and Capacitor WebView origins
 from flask_cors import CORS
-CORS(app, origins=[
+_default_cors_origins = [
     "http://localhost:5173",
     "http://localhost:5174",
     "http://localhost:3000",
@@ -55,9 +55,25 @@ CORS(app, origins=[
     "http://127.0.0.1:3000",
     "http://127.0.0.1:8080",
     "http://127.0.0.1:8090",
-])
+    "https://lifeos-hybrid-production.up.railway.app",
+    "capacitor://localhost",
+    "http://localhost",
+    "https://localhost",
+]
+_extra_cors = [o.strip() for o in os.environ.get('CORS_ORIGINS', '').split(',') if o.strip()]
+CORS(app, origins=_default_cors_origins + _extra_cors)
 
-DB_PATH = os.path.join(os.path.expanduser('~'), '.lifeos', 'data.db')
+def _resolve_db_path():
+    """Resolve persistent SQLite path from LIFEOS_DB_PATH, Railway volume, or home dir."""
+    explicit = os.environ.get('LIFEOS_DB_PATH', '').strip()
+    if explicit:
+        return explicit
+    volume_mount = os.environ.get('RAILWAY_VOLUME_MOUNT_PATH', '').strip()
+    if volume_mount:
+        return os.path.join(volume_mount, 'data.db')
+    return os.path.join(os.path.expanduser('~'), '.lifeos', 'data.db')
+
+DB_PATH = _resolve_db_path()
 DEFAULT_USER_ID = 'local-user-001'
 
 # ═══════════════════════════════════════════════════════════════
@@ -67,9 +83,11 @@ DEFAULT_USER_ID = 'local-user-001'
 def get_db():
     """Get a database connection for the current request."""
     if 'db' not in g:
-        g.db = sqlite3.connect(DB_PATH)
+        g.db = sqlite3.connect(DB_PATH, timeout=30.0)
         g.db.row_factory = sqlite3.Row
+        g.db.execute("PRAGMA busy_timeout=10000")
         g.db.execute("PRAGMA journal_mode=WAL")
+        g.db.execute("PRAGMA synchronous=NORMAL")
         g.db.execute("PRAGMA foreign_keys=ON")
     return g.db
 
@@ -839,8 +857,12 @@ CREATE INDEX IF NOT EXISTS idx_bills_user ON bills(user_id);
 
 def init_db():
     """Create all tables and seed default user."""
-    os.makedirs(os.path.dirname(DB_PATH), exist_ok=True)
-    db = sqlite3.connect(DB_PATH)
+    db_dir = os.path.dirname(DB_PATH)
+    if db_dir:
+        os.makedirs(db_dir, exist_ok=True)
+    db = sqlite3.connect(DB_PATH, timeout=30.0)
+    db.execute("PRAGMA busy_timeout=10000")
+    db.execute("PRAGMA journal_mode=WAL")
     db.executescript(SCHEMA_SQL)
     # Ensure default user exists
     db.execute(
@@ -1763,10 +1785,14 @@ def life_context():
 @app.route('/api/health-check', methods=['GET'])
 def health_check():
     """API health check."""
+    volume_mount = os.environ.get('RAILWAY_VOLUME_MOUNT_PATH', '').strip()
     return jsonify({
         "status": "ok",
         "version": "1.0.0",
         "database": DB_PATH,
+        "db_exists": os.path.exists(DB_PATH),
+        "persistent_volume": bool(volume_mount or os.environ.get('LIFEOS_DB_PATH', '').strip()),
+        "volume_mount": volume_mount or None,
         "user": DEFAULT_USER_ID,
         "timestamp": now_iso()
     })
