@@ -11,8 +11,9 @@
 import { supabase } from './data-access';
 import { useUserStore } from '../stores/useUserStore';
 import { getErrorMessage, isAbortError } from '../utils/error';
+import { resolveApiUrl } from './api-base';
 
-const PROXY_URL = '/api/llm-proxy.php';
+const PROXY_URL = resolveApiUrl('/api/llm-proxy.php');
 const DEFAULT_TIMEOUT_MS = 30000;
 
 export interface LLMProxyOptions {

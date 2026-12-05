@@ -34,6 +34,8 @@ interface BeforeInstallPromptEvent extends Event {
 export async function registerServiceWorker() {
   if (!('serviceWorker' in navigator)) return;
   if (!import.meta.env.PROD) return;
+  const cap = (globalThis as { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor;
+  if (cap?.isNativePlatform?.()) return;
 
   try {
     const registration = await navigator.serviceWorker.register('/sw.js', { scope: '/' });

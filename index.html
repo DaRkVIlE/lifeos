@@ -35,7 +35,7 @@
     <link rel="apple-touch-startup-image" media="(device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2)" href="/pwa-512x512.png" />
 
     <!-- Primary SEO Meta Tags -->
-    <title>LifeOS — Free AI Life Operating System | Scheduler, Habits, Goals & Finance Tracker</title>
+    <title>LifeOS — One calm place to run your whole life</title>
     <meta name="description" content="LifeOS is a free AI-powered life operating system that combines scheduling, habit tracking, goal setting, finance management, journaling, and health tracking in one app. The best free Notion alternative and AI daily planner — replace 7+ apps with one personal operating system." />
     <meta name="keywords" content="AI scheduler, AI life scheduler, free time management software, free time management app, life OS, life operating system, Notion alternative free, AI daily planner, free productivity app, habit tracker free, AI task manager, personal operating system, life management app, free scheduling software, goal tracker, finance tracker, journal app, health tracker, daily planner free" />
     <meta name="author" content="LifeOS by The Space Age" />
@@ -215,6 +215,23 @@
         }
       ]
     }
+    </script>
+    <!-- Pre-paint theme guard — mirrors official v1.50.99 light/dark persistence -->
+    <script>
+      (function () {
+        try {
+          var raw = localStorage.getItem("lifeos-theme-v1");
+          if (!raw) return;
+          var stored = JSON.parse(raw);
+          if (stored && stored.theme === "light") {
+            document.documentElement.dataset.theme = "light";
+            var meta = document.querySelector('meta[name="theme-color"]');
+            if (meta) meta.setAttribute("content", "#EAF4FF");
+            var cs = document.querySelector('meta[name="color-scheme"]');
+            if (cs) cs.setAttribute("content", "light");
+          }
+        } catch (e) {}
+      })();
     </script>
   </head>
   <body>

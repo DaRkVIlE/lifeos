@@ -31,6 +31,7 @@ import { ConnectionBanner } from './components/ConnectionBanner';
 import { WhatsNew } from './components/WhatsNew';
 import { PageErrorBoundary } from './components/PageErrorBoundary';
 import { GlobalLoadingSpinner } from './components/GlobalLoadingSpinner';
+import { useBootGate } from './hooks/useBootGate';
 import { AppErrorBoundary } from './components/AppErrorBoundary';
 import { ChunkLoadErrorBoundary } from './components/ChunkLoadErrorBoundary';
 import { CrashRecoveryBanner } from './components/CrashRecoveryBanner';
@@ -339,6 +340,7 @@ function AppRoutes() {
   }, []);
 
   const showSpinner = <GlobalLoadingSpinner />;
+  const showBoot = useBootGate(!((!!user || mode === 'local') && (authLoading || profileLoading)));
 
   // 1. Wait for auth to resolve
   if (authLoading) return showSpinner;
@@ -433,9 +435,11 @@ function AppRoutes() {
       );
     }
   } else {
-    // 3. Local mode: wait for profile to load
-    if (profileLoading) return showSpinner;
+    // 3. Local mode: wait for profile to load and boot choreography
+    if (profileLoading || showBoot) return showSpinner;
   }
+
+  if (showBoot) return showSpinner;
 
   return (
     <ErrorBoundary>
@@ -494,6 +498,10 @@ function AppRoutes() {
           <Route path="/setup/health" element={<HealthOnboarding />} />
           <Route path="/setup/finance" element={<FinanceOnboarding />} />
           <Route path="/setup/life" element={<LifeOnboarding />} />
+          {/* Legacy /app/* and catch-all fallback — avoid blank screen on mismatched routes */}
+          <Route path="/app" element={<Navigate to="/" replace />} />
+          <Route path="/app/*" element={<Navigate to="/" replace />} />
+          <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </Suspense>
       <Suspense fallback={null}><LazyFeedbackButton /></Suspense>
@@ -509,10 +517,16 @@ function App() {
 
   if (!oauthReady) return <GlobalLoadingSpinner />;
 
+  const rawBase = import.meta.env.BASE_URL || '/';
+  const routerBase =
+    !isDesktop && rawBase !== '/' && rawBase !== './'
+      ? rawBase.replace(/\/+$/, '')
+      : undefined;
+
   return (
     <AppErrorBoundary>
       <ChunkLoadErrorBoundary>
-        <Router {...(isDesktop ? {} : { basename: "/app" })}>
+        <Router {...(routerBase ? { basename: routerBase } : {})}>
           <a className="skip-to-content" href="#main-content">Skip to main content</a>
           {!isDesktop && <UpdateBanner />}
           <ConnectionBanner />

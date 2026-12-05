@@ -49,7 +49,7 @@ export class ErrorBoundary extends Component<Props, State> {
   };
 
   handleGoHome = () => {
-    window.location.href = '/app/';
+    window.location.href = import.meta.env.BASE_URL || '/';
   };
 
   handleRetry = () => {

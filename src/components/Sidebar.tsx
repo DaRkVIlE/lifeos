@@ -12,16 +12,16 @@ import { isTourComplete, type TourId } from './SpotlightTour';
 import { ProgressRing } from './ui/ProgressRing';
 import { getOverallPercent } from '../lib/onboarding-phases';
 import { preloadPage } from '../utils/preload';
+import { RuneGlyph } from './RuneGlyph';
 
 const ALL_TOUR_IDS: TourId[] = ['dashboard', 'goals', 'habits', 'schedule', 'finance', 'health', 'junction', 'gamification'];
 import './GamificationModal.css';
 
 const GamificationModal = lazy(() => import('./GamificationModal').then(m => ({ default: m.GamificationModal })));
-const MiniCharacter = lazy(() => import('../realm/ui/MiniCharacter').then(m => ({ default: m.MiniCharacter })));
 import {
   LayoutDashboard, Calendar, Target, Flame, Wallet, Heart,
   BookOpen, ChevronLeft, ChevronRight,
-  LogOut, Zap, Settings, BarChart3, MessageSquarePlus, Crown, Users,
+  LogOut, Settings, BarChart3, MessageSquarePlus, Crown, Users,
   CreditCard, Loader2, Sparkles, Swords, Inbox, GraduationCap, Music, Package, Compass,
   type LucideIcon,
 } from 'lucide-react';
@@ -113,9 +113,7 @@ export const Sidebar = React.memo(function Sidebar({ expanded = true, onToggle, 
       {/* Logo + collapse */}
       <div className="sb-top">
         <button className="sb-logo" onClick={() => navigate('/')} style={{ cursor: 'pointer', background: 'none', border: 'none', padding: 0, display: 'flex', alignItems: 'center', gap: 8 }} aria-label="Go to dashboard">
-          <Suspense fallback={<Zap size={22} className="sb-logo-icon" />}>
-            <MiniCharacter size={28} animate fps={8} onClick={() => navigate('/')} />
-          </Suspense>
+          <RuneGlyph name="lifeos" size={22} strokeWidth={1.8} className="sb-logo-icon" />
           <span className="sb-brand">LifeOS</span>
         </button>
         <button className="sb-collapse" onClick={onToggle} aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}>

@@ -26,7 +26,8 @@ const VERSION_URL = (() => {
   const path = window.location.pathname;
   if (path.startsWith('/lifeos-app')) return '/lifeos-app/version.json';
   if (path.startsWith('/lifeos')) return '/lifeos/version.json';
-  return '/app/version.json';
+  const base = import.meta.env.BASE_URL && import.meta.env.BASE_URL !== './' ? import.meta.env.BASE_URL : '/';
+  return `${base.replace(/\/+$/, '')}/version.json`;
 })();
 const STORAGE_KEY = 'lifeos_last_seen_version';
 const PENDING_KEY = 'lifeos_update_pending';

@@ -17,11 +17,12 @@ import { RefreshCw } from 'lucide-react';
 import { onUpdateAvailable, applyUpdate } from '../lib/sw-register';
 
 const VERSION_CHECK_URL = (() => {
-  // Detect the base path from the current page URL
+  // Detect the base path from the current page URL or Vite BASE_URL
   const path = window.location.pathname;
   if (path.startsWith('/lifeos-app')) return '/lifeos-app/version.json';
   if (path.startsWith('/lifeos')) return '/lifeos/version.json';
-  return '/app/version.json';
+  const base = import.meta.env.BASE_URL && import.meta.env.BASE_URL !== './' ? import.meta.env.BASE_URL : '/';
+  return `${base.replace(/\/+$/, '')}/version.json`;
 })();
 const CHECK_INTERVAL_MS = 5 * 60 * 1000; // 5 minutes
 

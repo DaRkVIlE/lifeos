@@ -96,10 +96,13 @@ class QueryBuilder<T = any> implements PromiseLike<PostgrestResponse<T>> {
   }
 
   select(columns: string = '*', options?: { count?: 'exact' | 'planned' | 'estimated' }): this {
-    this._method = 'select';
     this._columns = columns;
     if (options?.count) this._count = options.count;
-    if (this._body) this._returnSelect = true;
+    if (this._body !== undefined) {
+      this._returnSelect = true;
+    } else {
+      this._method = 'select';
+    }
     return this;
   }
 

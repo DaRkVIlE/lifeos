@@ -5,18 +5,19 @@
  */
 
 import type { AISettings } from './types';
+import { resolveApiUrl } from '../api-base';
 
 // ─── Settings helpers ────────────────────────────────────────────
 
 const AI_SETTINGS_KEY = 'lifeos-ai-settings';
 
-const ALLOWED_PROVIDERS = ['openrouter', 'gemini', 'anthropic', 'openai'];
+const ALLOWED_PROVIDERS = ['openrouter', 'gemini', 'anthropic', 'openai', 'groq'];
 
 export function getAISettings(): AISettings {
   const defaults: AISettings = {
     provider: 'openrouter',
     model: 'google/gemini-2.0-flash-001',
-    proxyUrl: '/api/llm-proxy.php',
+    proxyUrl: resolveApiUrl('/api/llm-proxy.php'),
     enabled: true,
   };
   try {
@@ -34,6 +35,9 @@ export function getAISettings(): AISettings {
         parsed.provider = 'openrouter';
         parsed.model = 'google/gemini-2.0-flash-001';
         try { localStorage.setItem(AI_SETTINGS_KEY, JSON.stringify(parsed)); } catch { /* Safari private */ }
+      }
+      if (typeof parsed.proxyUrl === 'string' && parsed.proxyUrl.startsWith('/api/')) {
+        parsed.proxyUrl = resolveApiUrl(parsed.proxyUrl);
       }
       return { ...defaults, ...parsed };
     }

@@ -15,12 +15,17 @@
   background: var(--bg-primary, #0A0E1A);
 }
 
-/* ── Animated Gradient Mesh Background ── */
+/* ── Animated Gradient Mesh Background (v1.50.99 Spatial Grid) ── */
 .login-mesh {
   position: absolute;
   inset: 0;
   overflow: hidden;
   z-index: 0;
+  background:
+    linear-gradient(rgba(255, 255, 255, 0.025) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.02) 1px, transparent 1px),
+    radial-gradient(ellipse at 50% 0%, rgba(0, 212, 255, 0.12), transparent 52%);
+  background-size: 56px 56px, 56px 56px, auto;
 }
 
 .login-mesh-orb {
@@ -123,18 +128,18 @@
 
 /* ── Login Card ── */
 .login-card {
+  --login-card-fill: color-mix(in srgb, #0a101c 60%, transparent);
   width: 100%;
-  max-width: 420px;
-  background: rgba(17, 24, 39, 0.85);
-  -webkit-backdrop-filter: blur(24px);
-  backdrop-filter: blur(24px);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 20px;
+  max-width: 400px;
+  background: var(--glass-sheen), var(--login-card-fill);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  border: 1px solid var(--glass-edge, rgba(255, 255, 255, 0.16));
+  border-radius: var(--glass-radius, 24px);
   padding: 40px 32px;
   z-index: 2;
   position: relative;
-  box-shadow: 0 8px 40px rgba(0, 0, 0, 0.4),
-              0 0 80px rgba(0, 212, 255, 0.05);
+  box-shadow: var(--glass-inner), 0 24px 60px -18px rgba(0, 0, 0, 0.55), 0 6px 20px rgba(0, 0, 0, 0.22);
   animation: loginCardEnter 0.6s cubic-bezier(0.4, 0, 0.2, 1) forwards;
 }
 
@@ -173,6 +178,9 @@
 }
 
 .login-icon {
+  color: var(--accent-cyan, #00D4FF);
+  display: inline-flex;
+  align-items: center;
   font-size: 24px;
   filter: drop-shadow(0 0 12px rgba(0, 212, 255, 0.5));
   animation: loginIconPulse 3s ease-in-out infinite;

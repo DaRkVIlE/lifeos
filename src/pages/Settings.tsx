@@ -93,7 +93,7 @@ export function Settings() {
         preferences: { _history: [((existingPrefs as any)?._history || []), { redo_at: new Date().toISOString(), previous: existingPrefs }] },
         updated_at: new Date().toISOString(),
       }).eq('user_id', user.id);
-      window.location.href = '/app/';
+      window.location.href = import.meta.env.BASE_URL || '/';
     } catch {
       setError('Failed to reset onboarding. Please try again.');
       setRedoing(false);

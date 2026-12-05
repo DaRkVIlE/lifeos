@@ -133,12 +133,26 @@
   --shadow-glow-purple: 0 0 20px rgba(139, 92, 246, 0.3);
   --shadow-glow-rose: 0 0 20px rgba(244, 63, 94, 0.3);
 
-  /* ── Glass Effect ────────────────────────────────────────────────────────── */
-  --glass-bg: rgba(17, 24, 39, 0.8);
-  --glass-blur: blur(16px);
-  --glass-blur-heavy: blur(24px);
-  --glass-border: 1px solid rgba(255, 255, 255, 0.08);
-  --glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  /* ── Glass Effect (v1.50.99 Spatial Parity) ─────────────────────────────── */
+  --nav-brand-a: #00d4ff;
+  --nav-brand-b: #00ffff;
+  --glass-bg: color-mix(in srgb, #0a101c 52%, transparent);
+  --glass-blur: blur(26px) saturate(1.5) brightness(1.06) contrast(1.04);
+  --glass-blur-heavy: blur(28px) saturate(1.55);
+  --glass-edge: rgba(255, 255, 255, 0.16);
+  --glass-rim: rgba(255, 120, 40, 0.14);
+  --glass-specular: rgba(255, 255, 255, 0.22);
+  --glass-shadow: rgba(0, 0, 0, 0.5);
+  --glass-radius: 30px;
+  --glass-sheen: linear-gradient(
+    157deg,
+    rgba(255, 255, 255, 0.16) 0%,
+    rgba(255, 255, 255, 0.05) 20%,
+    rgba(255, 255, 255, 0) 46%
+  );
+  --glass-inner: inset 0 1px 0 var(--glass-edge), inset 0 -20px 34px -26px rgba(0, 0, 0, 0.55);
+  --glass-border: 1px solid var(--glass-edge);
+  --glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.08);
 
   /* ── Transitions ─────────────────────────────────────────────────────────── */
   --transition-fast: 0.15s cubic-bezier(0.4, 0, 0.2, 1);

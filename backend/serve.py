@@ -51,7 +51,7 @@ def patch_app_for_static():
     
     @app.route('/')
     def serve_index():
-        return redirect('/app')
+        return send_file(str(DIST_DIR / 'index.html'))
     
     @app.route('/<path:path>')
     def serve_static(path):

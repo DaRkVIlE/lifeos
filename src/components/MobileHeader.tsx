@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef, Suspense, lazy } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Menu, Bell, Zap, MessageCircle, Swords } from 'lucide-react';
+import { Menu, Bell, MessageCircle, Swords } from 'lucide-react';
+import { RuneGlyph } from './RuneGlyph';
 import { useGamificationContext } from '../lib/gamification/context';
 import { GamificationModal } from './GamificationModal';
 import { RealmEventBus } from '../realm/bridge/RealmEventBus';
@@ -57,7 +58,7 @@ export function MobileHeader({ onMenuToggle }: { onMenuToggle: () => void }) {
           window.scrollTo({ top: 0, behavior: 'smooth' });
           if (window.location.pathname !== '/') navigate('/');
         }} style={{ cursor: 'pointer' }}>
-          <Zap size={16} className="mh-zap" />
+          <RuneGlyph name="lifeos" size={18} strokeWidth={1.9} className="mh-zap" />
           <span>LifeOS</span>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>

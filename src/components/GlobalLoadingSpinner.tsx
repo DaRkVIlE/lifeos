@@ -1,19 +1,65 @@
 import { useState, useEffect } from 'react';
-import { Zap, RefreshCw } from 'lucide-react';
+import { RefreshCw } from 'lucide-react';
+import { RuneConvergence, timeUntilPhase } from './RuneConvergence';
 import './GlobalLoadingSpinner.css';
 
 const STUCK_TIMEOUT_MS = 10_000; // 10 seconds
+const MIN_EXIT_HOLD_MS = 150;
+
+function spawnLoadingExitVeil() {
+  try {
+    if (
+      (typeof window.matchMedia === 'function' &&
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches) ||
+      document.body.getAttribute('data-lifeos-reveal-bloom') === '1'
+    ) {
+      return;
+    }
+    const veil = document.createElement('div');
+    veil.className = 'lifeos-loading-veil lifeos-loading-veil-exit';
+    document.body.appendChild(veil);
+
+    let removed = false;
+    const cleanup = () => {
+      if (removed) return;
+      removed = true;
+      veil.remove();
+    };
+    veil.addEventListener('transitionend', cleanup, { once: true });
+    window.setTimeout(cleanup, 400);
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        veil.style.opacity = '0';
+      });
+    });
+  } catch {
+    // Non-critical visual transition
+  }
+}
 
 export function GlobalLoadingSpinner() {
   const [stuck, setStuck] = useState(false);
 
   useEffect(() => {
-    const timer = setTimeout(() => setStuck(true), STUCK_TIMEOUT_MS);
-    return () => clearTimeout(timer);
+    const { done, remainingMs } = timeUntilPhase(STUCK_TIMEOUT_MS);
+    if (done) {
+      setStuck(true);
+      return;
+    }
+    const timer = window.setTimeout(() => setStuck(true), remainingMs);
+    return () => window.clearTimeout(timer);
+  }, []);
+
+  useEffect(() => {
+    const mountedAt = Date.now();
+    return () => {
+      if (Date.now() - mountedAt >= MIN_EXIT_HOLD_MS) {
+        spawnLoadingExitVeil();
+      }
+    };
   }, []);
 
   const handleReload = () => {
-    // Clear any stale SW caches then hard reload
     if ('caches' in window) {
       caches.keys().then(keys => keys.forEach(key => caches.delete(key)));
     }
@@ -21,11 +67,10 @@ export function GlobalLoadingSpinner() {
   };
 
   return (
-    <div className="global-loading">
+    <div className="global-loading lifeos-loading-veil">
       <div className="global-loading-content">
         <div className="global-loading-icon-wrap">
-          <Zap size={40} className="global-loading-icon" />
-          <div className="global-loading-pulse" />
+          <RuneConvergence size={120} label="Loading LifeOS" />
         </div>
         <div className="global-loading-brand">LifeOS</div>
         {!stuck ? (
@@ -33,33 +78,11 @@ export function GlobalLoadingSpinner() {
             <div className="global-loading-bar" />
           </div>
         ) : (
-          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12 }}>
-            <p style={{
-              color: '#8BA4BE',
-              fontSize: 14,
-              fontFamily: "'Poppins', sans-serif",
-              margin: 0,
-            }}>
+          <div className="global-loading-stuck">
+            <p className="global-loading-stuck-msg">
               Taking longer than expected...
             </p>
-            <button
-              onClick={handleReload}
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: 8,
-                padding: '10px 20px',
-                background: 'rgba(0, 212, 255, 0.1)',
-                border: '1px solid rgba(0, 212, 255, 0.25)',
-                borderRadius: 8,
-                color: '#00D4FF',
-                fontSize: 14,
-                fontWeight: 500,
-                fontFamily: "'Poppins', sans-serif",
-                cursor: 'pointer',
-                minHeight: 44,
-              }}
-            >
+            <button onClick={handleReload} className="global-loading-reload">
               <RefreshCw size={16} /> Reload
             </button>
           </div>

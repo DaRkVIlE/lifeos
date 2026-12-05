@@ -80,7 +80,7 @@ export function SettingsPreferences(): JSX.Element {
         onboarding_complete: false,
         updated_at: new Date().toISOString(),
       }).eq('user_id', user.id);
-      window.location.href = '/app/';
+      window.location.href = import.meta.env.BASE_URL || '/';
     } catch {
       setResetting(false);
     }

@@ -1,7 +1,8 @@
 import { useState, useEffect, useRef } from 'react';
 import { useUserStore } from '../stores/useUserStore';
 import { supabase } from '../lib/data-access';
-import { Zap, WifiOff, Eye, EyeOff, Apple, Loader2, X } from 'lucide-react';
+import { WifiOff, Eye, EyeOff, Apple, Loader2, X } from 'lucide-react';
+import { RuneGlyph } from '../components/RuneGlyph';
 import './Login.css';
 import { getErrorMessage } from '../utils/error';
 
@@ -186,7 +187,7 @@ export function Login() {
       <div className="login-card">
         {/* Logo with glow */}
         <div className="login-logo">
-          <span className="login-icon"><Zap size={28} color="#00D4FF" /></span>
+          <span className="login-icon"><RuneGlyph name="lifeos" size={26} strokeWidth={1.85} /></span>
           <span className="login-brand">LifeOS</span>
         </div>
 

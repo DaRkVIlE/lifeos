@@ -8,8 +8,9 @@
 import { supabase } from '../data-access';
 import { useUserStore } from '../../stores/useUserStore';
 import { logger } from '../../utils/logger';
+import { resolveApiUrl } from '../api-base';
 
-const PROXY_URL = '/api/google-proxy.php';
+const PROXY_URL = resolveApiUrl('/api/google-proxy.php');
 
 async function getAuthHeaders(): Promise<Record<string, string>> {
   const { data: { session } } = await useUserStore.getState().getSessionCached();
@@ -29,8 +30,14 @@ async function proxyRequest(action: string, params: Record<string, unknown> = {}
   });
 
   if (!res.ok) {
+    if (res.status === 404 || res.status === 501) {
+      return { events: [], success: false, unavailable: true };
+    }
     const err = await res.json().catch(() => ({ error: 'Request failed' }));
-    throw new Error(err.error || `Calendar API error: ${res.status}`);
+    const errMsg = typeof err?.error === 'string'
+      ? err.error
+      : err?.error?.message || err?.message || `Calendar API error: ${res.status}`;
+    throw new Error(errMsg);
   }
 
   return res.json();

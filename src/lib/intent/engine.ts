@@ -15,6 +15,7 @@ import type { IntentResult, IntentContext, RateLimitInfo, IntentAction } from '.
 import { buildSystemPrompt } from './system-prompt';
 import { parseShorthand } from './shorthand-parser';
 import { searchDatabase } from './action-executor';
+import { resolveApiUrl } from '../api-base';
 
 // ─── Proxy Config ────────────────────────────────────────────────
 
@@ -27,14 +28,14 @@ interface ProxyConfig {
 const DEFAULT_PROXY_CONFIG: ProxyConfig = {
   provider: 'openrouter',
   model: 'google/gemini-2.0-flash-001',
-  proxyUrl: '/api/intent-proxy.php',  // Unified Intent API (shared with Telegram bot)
+  proxyUrl: resolveApiUrl('/api/intent-proxy.php'),  // Unified Intent API (shared with Telegram bot)
 };
 
 // Legacy config for fallback
 const LEGACY_PROXY_CONFIG: ProxyConfig = {
   provider: 'openrouter',
   model: 'google/gemini-2.0-flash-001',
-  proxyUrl: '/api/llm-proxy.php',
+  proxyUrl: resolveApiUrl('/api/llm-proxy.php'),
 };
 
 // ─── Main Entry Point ───────────────────────────────────────────
@@ -55,6 +56,7 @@ export async function callIntentEngine(
   if (shorthand) return shorthand;
 
   const cfg = { ...DEFAULT_PROXY_CONFIG, ...config };
+  cfg.proxyUrl = resolveApiUrl(cfg.proxyUrl);
 
   // 30-second timeout to prevent indefinite hangs on proxy failure
   const INTENT_TIMEOUT_MS = 30_000;

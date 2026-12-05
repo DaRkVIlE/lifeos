@@ -8,8 +8,9 @@
 import { supabase } from '../data-access';
 import { useUserStore } from '../../stores/useUserStore';
 import { logger } from '../../utils/logger';
+import { resolveApiUrl } from '../api-base';
 
-const PROXY_URL = '/api/google-proxy.php';
+const PROXY_URL = resolveApiUrl('/api/google-proxy.php');
 
 async function getAuthHeaders(): Promise<Record<string, string>> {
   const { data: { session } } = await useUserStore.getState().getSessionCached();

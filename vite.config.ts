@@ -91,7 +91,11 @@ export default defineConfig(({ mode }) => {
   // ─── Build-time adapter selection (TD-016) ──────────────────────────
   // Determine which DB adapter barrel to resolve '@lifeos/db-adapter' to.
   // This ensures only ONE adapter's code is included per build.
-  const _useLocalApi = env.VITE_USE_LOCAL_API === 'true' || !!env.VITE_API_BASE_URL || process.env.VITE_USE_LOCAL_API === 'true' || !!process.env.VITE_API_BASE_URL;
+  const _isCapacitorOptionA = !!process.env.CAPACITOR_ENV && mode !== 'capacitor';
+  const _capacitorApiBase =
+    (env.VITE_API_BASE_URL || process.env.VITE_API_BASE_URL || '').trim() ||
+    (_isCapacitorOptionA ? 'https://lifeos-hybrid-production.up.railway.app' : '');
+  const _useLocalApi = env.VITE_USE_LOCAL_API === 'true' || !!_capacitorApiBase || process.env.VITE_USE_LOCAL_API === 'true';
   const _adapterPath = mode === 'desktop' && !!process.env.ELECTRON_ENV
     ? resolve(__dirname, 'src/lib/data-access/adapters/electron.ts')
     : mode === 'capacitor'
@@ -123,6 +127,7 @@ export default defineConfig(({ mode }) => {
     __IS_TAURI__: JSON.stringify(!!process.env.TAURI_ENV_PLATFORM),
     __IS_ELECTRON__: JSON.stringify(!!process.env.ELECTRON_ENV),
     __IS_CAPACITOR__: JSON.stringify(!!process.env.CAPACITOR_ENV),
+    __CAPACITOR_API_BASE__: JSON.stringify(_capacitorApiBase),
     __DATA_ENV__: JSON.stringify(_dataEnv),
   },
   plugins: [

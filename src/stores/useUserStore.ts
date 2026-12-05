@@ -862,6 +862,7 @@ export const useUserStore = create<UserState>((set, get) => ({
 
   switchToSyncMode: async () => {
     // User wants to enable sync — redirect to login
-    window.location.href = '/app/settings?tab=account';
+    const base = import.meta.env.BASE_URL && import.meta.env.BASE_URL !== './' ? import.meta.env.BASE_URL : '/';
+    window.location.href = `${base.replace(/\/+$/, '')}/settings?tab=account`;
   },
 }));

@@ -16,9 +16,9 @@
  * Created: 2026-03-27 for LifeOS local-mode migration
  */
 
-const API_BASE = import.meta.env.VITE_API_BASE_URL
-  ? `${import.meta.env.VITE_API_BASE_URL}/api`
-  : '/api';
+import { resolveApiUrl } from './api-base';
+
+const API_BASE = resolveApiUrl('/api');
 
 // ─── Types ───────────────────────────────────────────────────────────
 
@@ -141,6 +141,7 @@ class QueryBuilder<T = any> implements PromiseLike<PostgrestResponse<T>> {
   private _count?: 'exact' | 'planned' | 'estimated';
   private _upsertConflict?: string;
   private _returnSelect: boolean = false;
+  private _abortSignal?: AbortSignal;
 
   constructor(table: string) {
     this._table = table;
@@ -282,6 +283,11 @@ class QueryBuilder<T = any> implements PromiseLike<PostgrestResponse<T>> {
     return this;
   }
 
+  abortSignal(signal?: AbortSignal): this {
+    if (signal) this._abortSignal = signal;
+    return this;
+  }
+
   // ── Build URL and execute ──
 
   private _buildUrl(): string {
@@ -341,6 +347,9 @@ class QueryBuilder<T = any> implements PromiseLike<PostgrestResponse<T>> {
 
     if (this._body !== undefined) {
       options.body = JSON.stringify(this._body);
+    }
+    if (this._abortSignal) {
+      options.signal = this._abortSignal;
     }
 
     const result = await apiRequest<any>(url, options);
