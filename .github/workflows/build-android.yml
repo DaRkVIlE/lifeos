@@ -4,6 +4,11 @@ on:
   push:
     branches: [capacitor]
   workflow_dispatch:
+    inputs:
+      api_base_url:
+        description: 'Backend API base URL (Railway production for Option A unified sync)'
+        required: false
+        default: 'https://lifeos-hybrid-production.up.railway.app'
 
 jobs:
   build:
@@ -27,12 +32,15 @@ jobs:
         uses: android-actions/setup-android@v3
 
       - name: Install dependencies
-        run: npm ci
+        run: npm ci --ignore-scripts
 
-      - name: Build web app (Capacitor mode)
-        run: CAPACITOR_ENV=1 npm run build
+      - name: Build web app (Capacitor Option A - Railway Unified Backend)
+        run: npm run build
         env:
           NODE_ENV: production
+          CAPACITOR_ENV: '1'
+          VITE_USE_LOCAL_API: 'true'
+          VITE_API_BASE_URL: ${{ github.event.inputs.api_base_url || 'https://lifeos-hybrid-production.up.railway.app' }}
 
       - name: Sync Capacitor
         run: npx cap sync android
@@ -46,4 +54,4 @@ jobs:
         with:
           name: lifeos-android-debug
           path: android/app/build/outputs/apk/debug/app-debug.apk
-          retention-days: 7
+          retention-days: 14
