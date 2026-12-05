@@ -1,0 +1,57 @@
+name: Build Android APK
+
+on:
+  push:
+    branches: [capacitor]
+  workflow_dispatch:
+    inputs:
+      api_base_url:
+        description: 'Backend API base URL (Railway production for Option A unified sync)'
+        required: false
+        default: 'https://lifeos-hybrid-production.up.railway.app'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install dependencies
+        run: npm ci --ignore-scripts
+
+      - name: Build web app (Capacitor Option A - Railway Unified Backend)
+        run: npm run build
+        env:
+          NODE_ENV: production
+          CAPACITOR_ENV: '1'
+          VITE_USE_LOCAL_API: 'true'
+          VITE_API_BASE_URL: ${{ github.event.inputs.api_base_url || 'https://lifeos-hybrid-production.up.railway.app' }}
+
+      - name: Sync Capacitor
+        run: npx cap sync android
+
+      - name: Build debug APK
+        working-directory: android
+        run: ./gradlew assembleDebug
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: lifeos-android-debug
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 14
