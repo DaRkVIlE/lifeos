@@ -340,7 +340,8 @@ function AppRoutes() {
   }, []);
 
   const showSpinner = <GlobalLoadingSpinner />;
-  const showBoot = useBootGate(!((!!user || mode === 'local') && (authLoading || profileLoading)));
+  const dataLoading = authLoading || ((!!user || mode === 'local') && profileLoading);
+  const showBoot = useBootGate(!dataLoading);
 
   // 1. Wait for auth to resolve
   if (authLoading) return showSpinner;

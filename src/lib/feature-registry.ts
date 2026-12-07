@@ -1,4 +1,5 @@
 import { isFeatureEnabled } from './feature-flags';
+import type { RuneGlyphName } from '../components/RuneGlyph';
 /**
  * LifeOS Feature Registry — Single source of truth for navigation.
  *
@@ -6,17 +7,27 @@ import { isFeatureEnabled } from './feature-flags';
  * a feature only requires a change here.
  */
 
+export type SidebarGroupId = 'character' | 'personality' | 'values';
+
+export const SIDEBAR_GROUPS: { id: SidebarGroupId; label: string }[] = [
+  { id: 'character', label: 'Character' },
+  { id: 'personality', label: 'Personality' },
+  { id: 'values', label: 'Values' },
+];
+
 export interface FeatureModule {
   id: string;
   name: string;
   route: string;
-  icon: string;               // Lucide icon name (mapped to component in consumers)
+  icon: string;               // Lucide fallback icon name
+  glyph?: RuneGlyphName;      // Sacred geometry RuneGlyph icon name (v1.50.99 parity)
   color: string;
   enabled: boolean;
   requiresAuth: boolean;
   showInSidebar: boolean;
   showInMobileNav: boolean;
   mobileNavGroup?: 'main' | 'more-life' | 'more-growth';
+  sidebarGroup?: SidebarGroupId;
   sidebarOrder: number;
   mobileNavOrder: number;
   /**
@@ -33,6 +44,7 @@ const FEATURES: FeatureModule[] = [
     name: 'Today',
     route: '/',
     icon: 'LayoutDashboard',
+    glyph: 'today',
     color: '#00D4FF',
     enabled: true,
     requiresAuth: true,
@@ -47,6 +59,7 @@ const FEATURES: FeatureModule[] = [
     name: 'Schedule',
     route: '/schedule',
     icon: 'Calendar',
+    glyph: 'schedule',
     color: '#A855F7',
     enabled: true,
     requiresAuth: true,
@@ -61,12 +74,14 @@ const FEATURES: FeatureModule[] = [
     name: 'Goals',
     route: '/goals',
     icon: 'Target',
+    glyph: 'goals',
     color: '#39FF14',
     enabled: true,
     requiresAuth: true,
     showInSidebar: true,
     showInMobileNav: true,
     mobileNavGroup: 'main',
+    sidebarGroup: 'values',
     sidebarOrder: 2,
     mobileNavOrder: 2,
   },
@@ -75,12 +90,14 @@ const FEATURES: FeatureModule[] = [
     name: 'Habits',
     route: '/habits',
     icon: 'Flame',
+    glyph: 'habits',
     color: '#F97316',
     enabled: true,
     requiresAuth: true,
     showInSidebar: true,
     showInMobileNav: true,
     mobileNavGroup: 'main',
+    sidebarGroup: 'values',
     sidebarOrder: 3,
     mobileNavOrder: 3,
   },
@@ -89,12 +106,14 @@ const FEATURES: FeatureModule[] = [
     name: 'Finances',
     route: '/finances',
     icon: 'Wallet',
+    glyph: 'finance',
     color: '#FACC15',
     enabled: true,
     requiresAuth: true,
     showInSidebar: true,
     showInMobileNav: true,
     mobileNavGroup: 'more-life',
+    sidebarGroup: 'values',
     sidebarOrder: 4,
     mobileNavOrder: 5,
   },
@@ -103,12 +122,14 @@ const FEATURES: FeatureModule[] = [
     name: 'Health',
     route: '/health',
     icon: 'Heart',
+    glyph: 'health',
     color: '#F43F5E',
     enabled: true,
     requiresAuth: true,
     showInSidebar: true,
     showInMobileNav: true,
     mobileNavGroup: 'more-life',
+    sidebarGroup: 'values',
     sidebarOrder: 5,
     mobileNavOrder: 4,
   },
@@ -117,12 +138,14 @@ const FEATURES: FeatureModule[] = [
     name: 'Social',
     route: '/social',
     icon: 'Users',
+    glyph: 'social',
     color: '#06B6D4',
     enabled: true,
     requiresAuth: true,
     showInSidebar: true,
     showInMobileNav: true,
     mobileNavGroup: 'more-life',
+    sidebarGroup: 'personality',
     sidebarOrder: 6,
     mobileNavOrder: 6,
   },
@@ -131,12 +154,14 @@ const FEATURES: FeatureModule[] = [
     name: 'Character',
     route: '/character',
     icon: 'Swords',
+    glyph: 'character',
     color: '#D4AF37',
     enabled: true,
     requiresAuth: true,
     showInSidebar: true,
     showInMobileNav: true,
     mobileNavGroup: 'more-growth',
+    sidebarGroup: 'character',
     sidebarOrder: 7,
     mobileNavOrder: 7,
     revealAfterDays: 1, // Show after 1 day of use
@@ -146,12 +171,14 @@ const FEATURES: FeatureModule[] = [
     name: 'Reflect',
     route: '/reflect',
     icon: 'BookOpen',
+    glyph: 'reflect',
     color: '#EC4899',
     enabled: true,
     requiresAuth: true,
     showInSidebar: true,
     showInMobileNav: true,
     mobileNavGroup: 'more-growth',
+    sidebarGroup: 'personality',
     sidebarOrder: 8,
     mobileNavOrder: 8,
   },
@@ -160,12 +187,14 @@ const FEATURES: FeatureModule[] = [
     name: 'Academy',
     route: '/academy',
     icon: 'GraduationCap',
-    color: '#D4AF37',
+    glyph: 'academy',
+    color: '#00D4FF',
     enabled: true,
     requiresAuth: true,
     showInSidebar: true,
     showInMobileNav: true,
     mobileNavGroup: 'more-growth',
+    sidebarGroup: 'character',
     sidebarOrder: 9,
     mobileNavOrder: 9,
     revealAfterDays: 2, // Show after 2 days
@@ -175,12 +204,14 @@ const FEATURES: FeatureModule[] = [
     name: "Teddy's Lessons",
     route: '/lessons',
     icon: 'Music',
+    glyph: 'rituals',
     color: '#FFD700',
     enabled: true,
     requiresAuth: true,
     showInSidebar: true,
     showInMobileNav: true,
     mobileNavGroup: 'more-growth',
+    sidebarGroup: 'character',
     sidebarOrder: 10,
     mobileNavOrder: 10,
     revealAfterDays: 3, // Show after 3 days
@@ -190,12 +221,14 @@ const FEATURES: FeatureModule[] = [
     name: 'Replicator',
     route: '/replicator',
     icon: 'Package',
+    glyph: 'bereket',
     color: '#10B981',
     enabled: true,
     requiresAuth: true,
     showInSidebar: true,
     showInMobileNav: true,
     mobileNavGroup: 'more-life',
+    sidebarGroup: 'values',
     sidebarOrder: 11,
     mobileNavOrder: 11,
     revealAfterDays: 2, // Show after 2 days
@@ -205,12 +238,14 @@ const FEATURES: FeatureModule[] = [
     name: 'Holy Sage',
     route: '/sage',
     icon: 'Sparkles',
+    glyph: 'selam',
     color: '#C084FC',
     enabled: true,
     requiresAuth: true,
     showInSidebar: true,
     showInMobileNav: true,
     mobileNavGroup: 'more-growth',
+    sidebarGroup: 'personality',
     sidebarOrder: 12,
     mobileNavOrder: 12,
     revealAfterDays: 0, // Always visible — the oracle is for everyone
@@ -220,6 +255,7 @@ const FEATURES: FeatureModule[] = [
     name: 'M2G-I 6.1',
     route: '/m2g',
     icon: 'Compass',
+    glyph: 'menged',
     color: '#D4AF37',
     get enabled() {
       return isFeatureEnabled('m2g');
@@ -228,6 +264,7 @@ const FEATURES: FeatureModule[] = [
     showInSidebar: true,
     showInMobileNav: true,
     mobileNavGroup: 'more-growth',
+    sidebarGroup: 'character',
     sidebarOrder: 13,
     mobileNavOrder: 13,
   },
@@ -262,6 +299,19 @@ export function getNavFeatures(surface: 'sidebar' | 'mobile', accountAgeDays?: n
       return true;
     })
     .sort((a, b) => a[orderKey] - b[orderKey]);
+}
+
+/** Top-level ungrouped sidebar features. */
+export function getUngroupedSidebarFeatures(accountAgeDays?: number): FeatureModule[] {
+  return getNavFeatures('sidebar', accountAgeDays).filter(f => !f.sidebarGroup);
+}
+
+/** Grouped sidebar sections matching Domain pillars (Character, Personality, Values). */
+export function getGroupedSidebarFeatures(accountAgeDays?: number): { id: SidebarGroupId; label: string; items: FeatureModule[] }[] {
+  const features = getNavFeatures('sidebar', accountAgeDays);
+  return SIDEBAR_GROUPS
+    .map(g => ({ ...g, items: features.filter(f => f.sidebarGroup === g.id) }))
+    .filter(g => g.items.length > 0);
 }
 
 /** Main tab bar items for mobile nav. */

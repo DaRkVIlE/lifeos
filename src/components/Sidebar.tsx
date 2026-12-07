@@ -1,18 +1,16 @@
-import React, { useState, useEffect, useMemo, lazy, Suspense, useCallback } from 'react';
+import React, { useState, useEffect, useMemo, lazy, Suspense } from 'react';
 import { useLocation, useNavigate, NavLink } from 'react-router-dom';
 import { useUserStore } from '../stores/useUserStore';
-import { useSubscription } from '../hooks/useSubscription';
 import { useSystemBus } from '../lib/systems/context';
 import { XPBar } from './gamification/XPBar';
 import { useGamificationContext } from '../lib/gamification/context';
-import { getErrorMessage } from '../utils/error';
 import { TutorialList } from './TutorialList';
 import { SetupList } from './SetupList';
 import { isTourComplete, type TourId } from './SpotlightTour';
 import { ProgressRing } from './ui/ProgressRing';
 import { getOverallPercent } from '../lib/onboarding-phases';
 import { preloadPage } from '../utils/preload';
-import { RuneGlyph } from './RuneGlyph';
+import { RuneGlyph, type RuneGlyphName } from './RuneGlyph';
 
 const ALL_TOUR_IDS: TourId[] = ['dashboard', 'goals', 'habits', 'schedule', 'finance', 'health', 'junction', 'gamification'];
 import './GamificationModal.css';
@@ -20,13 +18,18 @@ import './GamificationModal.css';
 const GamificationModal = lazy(() => import('./GamificationModal').then(m => ({ default: m.GamificationModal })));
 import {
   LayoutDashboard, Calendar, Target, Flame, Wallet, Heart,
-  BookOpen, ChevronLeft, ChevronRight,
+  BookOpen, ChevronLeft, ChevronRight, ChevronDown,
   LogOut, Settings, BarChart3, MessageSquarePlus, Crown, Users,
-  CreditCard, Loader2, Sparkles, Swords, Inbox, GraduationCap, Music, Package, Compass,
+  Loader2, Sparkles, Swords, GraduationCap, Music, Package, Compass,
   type LucideIcon,
 } from 'lucide-react';
 import { getUnreadCount } from '../lib/social/messaging';
-import { getNavFeatures } from '../lib/feature-registry';
+import {
+  getUngroupedSidebarFeatures,
+  getGroupedSidebarFeatures,
+  type FeatureModule,
+  type SidebarGroupId,
+} from '../lib/feature-registry';
 import './Sidebar.css';
 
 /** Map icon name strings from the feature registry to Lucide components. */
@@ -34,6 +37,31 @@ const ICON_MAP: Record<string, LucideIcon> = {
   LayoutDashboard, Calendar, Target, Flame, Wallet, Heart,
   BookOpen, Users, Swords, Settings, BarChart3, GraduationCap, Music, Package, Sparkles, Compass,
 };
+
+const SIDEBAR_GROUPS_STORAGE_KEY = 'lifeos.sidebar.groups.open';
+const DEFAULT_SIDEBAR_GROUP: SidebarGroupId = 'character';
+
+interface NavRenderItem {
+  to: string;
+  icon: LucideIcon;
+  glyph?: RuneGlyphName;
+  label: string;
+  color: string;
+}
+
+function toNavItem(f: FeatureModule): NavRenderItem {
+  return {
+    to: f.route,
+    icon: ICON_MAP[f.icon] || LayoutDashboard,
+    glyph: f.glyph,
+    label: f.name,
+    color: f.color,
+  };
+}
+
+function isRouteActive(pathname: string, route: string): boolean {
+  return pathname === route || (route !== '/' && pathname.startsWith(route));
+}
 
 /** Compute account age in days from user's created_at timestamp. */
 function getAccountAgeDays(createdAt?: string): number {
@@ -53,20 +81,62 @@ export const Sidebar = React.memo(function Sidebar({ expanded = true, onToggle, 
   const collapsed = forceFull ? false : !expanded;
   const [gamOpen, setGamOpen] = useState(false);
   const [socialUnread, setSocialUnread] = useState(0);
-  const userId = useUserStore(s => s.session?.user?.id);
   const createdAt = useUserStore(s => s.session?.user?.created_at);
+  const location = useLocation();
+  const navigate = useNavigate();
 
-  // Progressive disclosure: compute account age to filter nav items
-  const navItems = useMemo(() => {
+  // Progressive disclosure: compute account age to filter nav items & groups
+  const { ungroupedNavItems, navGroups } = useMemo(() => {
     const accountDays = getAccountAgeDays(createdAt);
-    return getNavFeatures('sidebar', accountDays).map(f => ({
-      to: f.route,
-      icon: ICON_MAP[f.icon] || LayoutDashboard,
-      label: f.name,
-      color: f.color,
-    }));
+    return {
+      ungroupedNavItems: getUngroupedSidebarFeatures(accountDays).map(toNavItem),
+      navGroups: getGroupedSidebarFeatures(accountDays).map(g => ({
+        ...g,
+        items: g.items.map(toNavItem),
+      })),
+    };
   }, [createdAt]);
-  const [upgrading, setUpgrading] = useState(false);
+
+  const [openGroup, setOpenGroup] = useState<SidebarGroupId | null>(() => {
+    const matchedGroup = navGroups.find(g => g.items.some(item => isRouteActive(location.pathname, item.to)))?.id;
+    if (matchedGroup) return matchedGroup;
+    try {
+      const parsed = JSON.parse(window.localStorage.getItem(SIDEBAR_GROUPS_STORAGE_KEY) || '{}');
+      if (typeof parsed.openGroup === 'string' && navGroups.some(g => g.id === parsed.openGroup)) {
+        return parsed.openGroup as SidebarGroupId;
+      }
+      const legacyMatch = navGroups.find(g => Boolean(parsed[g.id]))?.id;
+      return legacyMatch ?? DEFAULT_SIDEBAR_GROUP;
+    } catch {
+      return DEFAULT_SIDEBAR_GROUP;
+    }
+  });
+
+  useEffect(() => {
+    const matchedGroup = navGroups.find(g => g.items.some(item => isRouteActive(location.pathname, item.to)))?.id;
+    if (matchedGroup) {
+      setOpenGroup(matchedGroup);
+    }
+  }, [location.pathname, navGroups]);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(
+        SIDEBAR_GROUPS_STORAGE_KEY,
+        JSON.stringify({
+          openGroup,
+          character: openGroup === 'character',
+          personality: openGroup === 'personality',
+          values: openGroup === 'values',
+        })
+      );
+    } catch { /* ignore storage errors */ }
+  }, [openGroup]);
+
+  const toggleGroup = (groupId: SidebarGroupId) => {
+    setOpenGroup(prev => (prev === groupId ? null : groupId));
+  };
+
   const [tutorialListOpen, setTutorialListOpen] = useState(false);
   const [setupListOpen, setSetupListOpen] = useState(false);
   const user = useUserStore(s => s.user);
@@ -75,11 +145,8 @@ export const Sidebar = React.memo(function Sidebar({ expanded = true, onToggle, 
   const signInWithGoogle = useUserStore(s => s.signInWithGoogle);
   const signOut = useUserStore(s => s.signOut);
   const [googleSigningIn, setGoogleSigningIn] = useState(false);
-  const { tier, upgrade, manageSubscription } = useSubscription();
   const { systemPages } = useSystemBus();
   const gam = useGamificationContext();
-  const location = useLocation();
-  const navigate = useNavigate();
 
   // Tutorial completion progress — recheck when tutorial panel closes
   const tutorialProgress = useMemo(() => {
@@ -136,10 +203,10 @@ export const Sidebar = React.memo(function Sidebar({ expanded = true, onToggle, 
       )}
 
       {/* Nav */}
-      <nav className="sb-nav" aria-label="Page navigation">
-        {navItems.map(item => {
+      <nav className="sb-nav" aria-label="Primary navigation">
+        {ungroupedNavItems.map(item => {
           const Icon = item.icon;
-          const active = location.pathname === item.to || (item.to !== '/' && location.pathname.startsWith(item.to));
+          const active = isRouteActive(location.pathname, item.to);
           return (
             <NavLink
               key={item.to}
@@ -147,21 +214,69 @@ export const Sidebar = React.memo(function Sidebar({ expanded = true, onToggle, 
               className={`sb-link ${active ? 'active' : ''}`}
               title={item.label}
               aria-current={active ? 'page' : undefined}
-              onMouseEnter={() => preloadPage(item.to === '/' ? '/' : item.to)}
+              onMouseEnter={() => preloadPage(item.to)}
             >
               <div className="sb-icon-wrap" style={{ '--link-color': item.color } as React.CSSProperties}>
-                <Icon size={18} />
+                {item.glyph ? (
+                  <RuneGlyph name={item.glyph} size={18} strokeWidth={active ? 2 : 1.75} />
+                ) : (
+                  <Icon size={18} />
+                )}
               </div>
               <span className="sb-label">{item.label}</span>
-              {item.to === '/social' && socialUnread > 0 && (
-                <span className="sb-badge" style={{
-                  marginLeft: 'auto', background: '#00D4FF', color: '#0A2540',
-                  borderRadius: 20, padding: '1px 7px', fontSize: 10, fontWeight: 700,
-                }}>
-                  {socialUnread}
-                </span>
-              )}
             </NavLink>
+          );
+        })}
+
+        {navGroups.map(group => {
+          const isOpen = collapsed || openGroup === group.id;
+          return (
+            <div key={group.id} className={`sb-nav-group ${isOpen ? 'open' : 'closed'}`}>
+              <button
+                type="button"
+                className="sb-group-toggle"
+                onClick={() => toggleGroup(group.id)}
+                aria-expanded={isOpen}
+                aria-controls={`sb-nav-group-${group.id}`}
+                title={group.label}
+              >
+                <span className="sb-group-label">{group.label}</span>
+                <ChevronDown size={14} className="sb-group-chevron" aria-hidden="true" />
+              </button>
+              <div className="sb-group-items" id={`sb-nav-group-${group.id}`}>
+                {group.items.map(item => {
+                  const Icon = item.icon;
+                  const active = isRouteActive(location.pathname, item.to);
+                  return (
+                    <NavLink
+                      key={item.to}
+                      to={item.to}
+                      className={`sb-link ${active ? 'active' : ''}`}
+                      title={item.label}
+                      aria-current={active ? 'page' : undefined}
+                      onMouseEnter={() => preloadPage(item.to)}
+                    >
+                      <div className="sb-icon-wrap" style={{ '--link-color': item.color } as React.CSSProperties}>
+                        {item.glyph ? (
+                          <RuneGlyph name={item.glyph} size={17} strokeWidth={active ? 2 : 1.75} />
+                        ) : (
+                          <Icon size={17} />
+                        )}
+                      </div>
+                      <span className="sb-label">{item.label}</span>
+                      {item.to === '/social' && socialUnread > 0 && (
+                        <span className="sb-badge" style={{
+                          marginLeft: 'auto', background: '#00D4FF', color: '#0A2540',
+                          borderRadius: 20, padding: '1px 7px', fontSize: 10, fontWeight: 700,
+                        }}>
+                          {socialUnread}
+                        </span>
+                      )}
+                    </NavLink>
+                  );
+                })}
+              </div>
+            </div>
           );
         })}
 
@@ -201,81 +316,107 @@ export const Sidebar = React.memo(function Sidebar({ expanded = true, onToggle, 
 
       {/* Footer */}
       <div className="sb-footer">
-        <NavLink to="/settings" className="sb-link sb-settings-link" title="Settings" aria-label="Settings" onMouseEnter={() => preloadPage('/settings')}>
-          <div className="sb-icon-wrap" style={{ '--link-color': '#64748B' } as React.CSSProperties}>
-            <Settings size={18} />
-          </div>
-          <span className="sb-label">Settings</span>
-        </NavLink>
-        <button
-          className="sb-link sb-tutorials-btn"
-          onClick={() => setTutorialListOpen(true)}
-          title={`Tutorials (${tutorialProgress.done}/${tutorialProgress.total})`}
-          aria-label={`Tutorials (${tutorialProgress.done}/${tutorialProgress.total})`}
-        >
-          <div className="sb-icon-wrap" style={{ '--link-color': '#D4AF37' } as React.CSSProperties}>
-            <GraduationCap size={18} />
-          </div>
-          <span className="sb-label">Tutorials</span>
-          {tutorialProgress.done < tutorialProgress.total && (
-            <div className="sb-tutorials-ring">
-              <ProgressRing
-                value={(tutorialProgress.done / tutorialProgress.total) * 100}
-                size={20}
-                strokeWidth={2.5}
-                color="#D4AF37"
-                glow={false}
-                animate={false}
-                centerContent={
-                  <span className="sb-tutorials-ring-text">
-                    {tutorialProgress.done}/{tutorialProgress.total}
-                  </span>
-                }
-              />
-            </div>
-          )}
-          {tutorialProgress.done === tutorialProgress.total && (
-            <span className="sb-tutorials-complete">✓</span>
-          )}
-        </button>
-        {(() => {
-          const prefs = (profile?.preferences || {}) as Record<string, unknown>;
-          const setupPercent = getOverallPercent(prefs);
-          return (
-            <button
-              className="sb-link sb-setup-btn"
-              onClick={() => setSetupListOpen(true)}
-              title={`Life Setup (${setupPercent}%)`}
-              aria-label={`Life Setup (${setupPercent}%)`}
+        <div className="sb-utility-cluster" role="group" aria-label="Sidebar utilities">
+          <div className="sb-utility-label">Utilities</div>
+          <div className="sb-utility-grid">
+            <NavLink
+              to="/settings"
+              className="sb-link sb-utility-action sb-settings-link"
+              title="Settings"
+              aria-label="Open settings"
+              onMouseEnter={() => preloadPage('/settings')}
             >
-              <div className="sb-icon-wrap" style={{ '--link-color': '#00D4FF' } as React.CSSProperties}>
-                <Sparkles size={18} />
+              <div className="sb-icon-wrap" style={{ '--link-color': '#64748B' } as React.CSSProperties}>
+                <Settings size={16} />
               </div>
-              <span className="sb-label">Life Setup</span>
-              {setupPercent < 100 && (
+              <span className="sb-label">Settings</span>
+            </NavLink>
+            <button
+              type="button"
+              className="sb-link sb-utility-action sb-tutorials-btn"
+              onClick={() => setTutorialListOpen(true)}
+              title={`Tutorials (${tutorialProgress.done}/${tutorialProgress.total})`}
+              aria-label={`Open tutorials, ${tutorialProgress.done} of ${tutorialProgress.total} complete`}
+            >
+              <div className="sb-icon-wrap" style={{ '--link-color': '#D4AF37' } as React.CSSProperties}>
+                <GraduationCap size={16} />
+              </div>
+              <span className="sb-label">Tutorials</span>
+              {tutorialProgress.done < tutorialProgress.total && (
                 <div className="sb-tutorials-ring">
                   <ProgressRing
-                    value={setupPercent}
-                    size={20}
-                    strokeWidth={2.5}
-                    color="#00D4FF"
+                    value={(tutorialProgress.done / tutorialProgress.total) * 100}
+                    size={16}
+                    strokeWidth={2}
+                    color="#D4AF37"
                     glow={false}
                     animate={false}
                     centerContent={
                       <span className="sb-tutorials-ring-text">
-                        {setupPercent}%
+                        {tutorialProgress.done}/{tutorialProgress.total}
                       </span>
                     }
                   />
                 </div>
               )}
-              {setupPercent >= 100 && (
+              {tutorialProgress.done === tutorialProgress.total && (
                 <span className="sb-tutorials-complete">✓</span>
               )}
             </button>
-          );
-        })()}
+            {(() => {
+              const prefs = (profile?.preferences || {}) as Record<string, unknown>;
+              const setupPercent = getOverallPercent(prefs);
+              return (
+                <button
+                  type="button"
+                  className="sb-link sb-utility-action sb-setup-btn"
+                  onClick={() => setSetupListOpen(true)}
+                  title={`Life Setup (${setupPercent}%)`}
+                  aria-label={`Open Life Setup, ${setupPercent}% complete`}
+                >
+                  <div className="sb-icon-wrap" style={{ '--link-color': '#00D4FF' } as React.CSSProperties}>
+                    <Sparkles size={16} />
+                  </div>
+                  <span className="sb-label">Life Setup</span>
+                  {setupPercent < 100 && (
+                    <div className="sb-tutorials-ring">
+                      <ProgressRing
+                        value={setupPercent}
+                        size={16}
+                        strokeWidth={2}
+                        color="#00D4FF"
+                        glow={false}
+                        animate={false}
+                        centerContent={
+                          <span className="sb-tutorials-ring-text">
+                            {setupPercent}%
+                          </span>
+                        }
+                      />
+                    </div>
+                  )}
+                  {setupPercent >= 100 && (
+                    <span className="sb-tutorials-complete">✓</span>
+                  )}
+                </button>
+              );
+            })()}
+            <button
+              type="button"
+              className="sb-link sb-utility-action sb-feedback-btn"
+              onClick={() => document.dispatchEvent(new CustomEvent('open-feedback'))}
+              aria-label="Send feedback"
+              title="Send feedback"
+            >
+              <div className="sb-icon-wrap" style={{ '--link-color': '#8BA4BE' } as React.CSSProperties}>
+                <MessageSquarePlus size={16} />
+              </div>
+              <span className="sb-label">Feedback</span>
+            </button>
+          </div>
+        </div>
         <button
+          type="button"
           className="sb-upgrade-btn"
           title="Early Adopter — Pro Unlocked"
           aria-label="Early Adopter Pro"
@@ -283,18 +424,7 @@ export const Sidebar = React.memo(function Sidebar({ expanded = true, onToggle, 
             alert('🎉 Early Adopter — Pro Unlocked!\n\nThank you for being one of the first to use LifeOS. All Pro features are yours for free.\n\nWe\'re building something special, and you\'re part of it from the beginning.');
           }}
         >
-          <Crown size={16} /> <span>Pro — Early Adopter</span>
-        </button>
-        <button
-          className="sb-link sb-feedback-btn"
-          onClick={() => document.dispatchEvent(new CustomEvent('open-feedback'))}
-          aria-label="Send feedback"
-          title="Send feedback"
-        >
-          <div className="sb-icon-wrap" style={{ '--link-color': '#8BA4BE' } as React.CSSProperties}>
-            <MessageSquarePlus size={18} />
-          </div>
-          <span className="sb-label">Feedback</span>
+          <Crown size={15} aria-hidden="true" /> <span>Early Access — Pro</span>
         </button>
         {mode === 'local' && (
           <div className="sb-google-signin">

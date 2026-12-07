@@ -35,6 +35,8 @@ import { SpotlightTour } from '../components/SpotlightTour';
 import { shouldShowRealmInvite } from '../components/dashboard/DashboardRealmInvite';
 import { TaskDetail } from '../components/TaskDetail';
 import { FullscreenPage } from '../components/FullscreenPage';
+import { RuneGlyph } from '../components/RuneGlyph';
+import { CompactLiveActivityIndicator } from '../components/CompactLiveActivityIndicator';
 
 import {
   DashboardGreeting,
@@ -374,7 +376,7 @@ export function Dashboard() {
   return (
     <FullscreenPage
       title="LifeOS"
-      titleIcon={<span className="mh-zap" style={{ fontSize: 16 }}>⚡</span>}
+      titleIcon={<RuneGlyph name="lifeos" size={16} strokeWidth={1.9} className="mh-zap" />}
       tabs={DASH_TABS}
       activeTab={activeTab}
       onTabChange={handleTabChange}
@@ -386,6 +388,7 @@ export function Dashboard() {
         <DailyRewardToast />
         <ChallengeCard />
         <AgentNudgeBar />
+        <CompactLiveActivityIndicator />
         {fetchError && <ErrorCard message={fetchError} onRetry={fetchAll} />}
         {loading && tasks.length === 0 && <DashboardSkeleton />}
         {!loading && tasks.length === 0 && habits.length === 0 && goals.length === 0 && !profile?.onboarding_complete && (

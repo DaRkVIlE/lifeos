@@ -57,7 +57,7 @@ export function useBootGate(ready: boolean): boolean {
   const minVisibleMs = useReducedMotion() ? 0 : MIN_BOOT_MS;
   const startRef = useRef<number>(nowMs());
   const armedRef = useRef<boolean>(false);
-  const [, forceUpdate] = useState(0);
+  const [minElapsed, setMinElapsed] = useState<boolean>(minVisibleMs === 0);
 
   useEffect(() => {
     markBootPerf(BOOT_MARKS.entry);
@@ -67,9 +67,6 @@ export function useBootGate(ready: boolean): boolean {
     armedRef.current = true;
   }
 
-  const elapsedMs = nowMs() - startRef.current;
-  const showBoot = !ready ? true : armedRef.current && elapsedMs < minVisibleMs;
-
   useEffect(() => {
     if (ready) {
       markBootPerf(BOOT_MARKS.authResolved);
@@ -77,12 +74,21 @@ export function useBootGate(ready: boolean): boolean {
   }, [ready]);
 
   useEffect(() => {
-    if (!ready || !armedRef.current || minVisibleMs === 0) return;
-    const remaining = minVisibleMs - (nowMs() - startRef.current);
-    if (remaining <= 0) return;
-    const timer = window.setTimeout(() => forceUpdate(c => c + 1), remaining);
+    if (minVisibleMs === 0) {
+      setMinElapsed(true);
+      return;
+    }
+    const elapsed = nowMs() - startRef.current;
+    const remaining = Math.max(0, minVisibleMs - elapsed);
+    if (remaining === 0) {
+      setMinElapsed(true);
+      return;
+    }
+    const timer = window.setTimeout(() => setMinElapsed(true), remaining);
     return () => window.clearTimeout(timer);
-  }, [ready, minVisibleMs]);
+  }, [minVisibleMs]);
+
+  const showBoot = !ready ? true : armedRef.current && !minElapsed;
 
   useEffect(() => {
     if (armedRef.current && !showBoot) {

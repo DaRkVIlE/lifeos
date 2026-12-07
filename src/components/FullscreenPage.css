@@ -10,7 +10,7 @@
   z-index: 7000;
   background:
     radial-gradient(ellipse at 50% -10%, color-mix(in srgb, var(--fsp-color, #F97316) 6%, transparent) 0%, transparent 55%),
-    linear-gradient(180deg, #080C18 0%, #0D1B2A 50%, #080C18 100%);
+    var(--surface-veil, rgba(5, 10, 20, 0.38));
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -44,6 +44,9 @@ body.fsp-active .layout-content {
 
 /* Mobile: hide sidebar completely (FSP has hamburger) */
 @media (max-width: 768px) {
+  body.fsp-active:has(.sidebar-wrap.mobile-open) .layout {
+    z-index: 7800;
+  }
   body.fsp-active .sidebar-wrap {
     display: none !important;
   }
@@ -74,17 +77,40 @@ body.fsp-active .layout-content {
 .fsp-header {
   display: flex;
   align-items: center;
+  flex-wrap: nowrap;
   gap: 12px;
   padding: 10px 16px;
   padding-top: calc(10px + env(safe-area-inset-top));
   flex-shrink: 0;
+  position: relative;
   z-index: 5;
+  min-width: 0;
+  background: var(--glass-sheen, none), var(--glass-bg, rgba(10, 14, 26, 0.92));
+  -webkit-backdrop-filter: var(--glass-blur, blur(16px) saturate(180%));
+  backdrop-filter: var(--glass-blur, blur(16px) saturate(180%));
+  border-bottom: 1px solid var(--nav-border-subtle, rgba(255, 255, 255, 0.06));
+  border-radius: 0 0 22px 22px;
+  box-shadow:
+    var(--glass-inner, inset 0 1px 0 rgba(255, 255, 255, 0.16)),
+    0 18px 40px -24px var(--glass-shadow, rgba(0, 0, 0, 0.5)),
+    0 0 30px var(--glass-rim, transparent);
+}
+
+.fsp-header::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 60%;
+  border-radius: inherit;
+  background: linear-gradient(180deg, var(--glass-specular, rgba(255, 255, 255, 0.12)) 0%, transparent 78%);
+  pointer-events: none;
+  z-index: -1;
 }
 
 .fsp-hamburger {
-  width: 36px;
-  height: 36px;
-  border-radius: 8px;
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
   background: rgba(255, 255, 255, 0.05);
   border: 1px solid rgba(255, 255, 255, 0.08);
   color: #8BA4BE;
@@ -273,17 +299,48 @@ body.fsp-active .layout-content {
 
 .fsp-nav {
   display: flex;
-  justify-content: space-around;
+  flex-wrap: nowrap;
+  justify-content: safe center;
   align-items: center;
-  padding: 6px 8px;
+  gap: 2px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+  padding: 6px 12px;
   padding-bottom: calc(6px + env(safe-area-inset-bottom));
-  background: rgba(6, 10, 20, 0.92);
-  backdrop-filter: blur(24px);
-  -webkit-backdrop-filter: blur(24px);
-  border-top: 1px solid rgba(255, 255, 255, 0.04);
+  background: var(--glass-sheen, none), var(--glass-bg, rgba(10, 14, 26, 0.92));
+  backdrop-filter: var(--glass-blur, blur(24px) saturate(1.25));
+  -webkit-backdrop-filter: var(--glass-blur, blur(24px) saturate(1.25));
+  border-top: 1px solid var(--nav-border-subtle, rgba(255, 255, 255, 0.06));
+  border-radius: var(--glass-radius, 26px) var(--glass-radius, 26px) 0 0;
   flex-shrink: 0;
   position: relative;
   z-index: 10;
+  box-shadow:
+    var(--glass-inner, inset 0 1px 0 rgba(255, 255, 255, 0.16)),
+    0 -8px 40px var(--glass-shadow, rgba(0, 0, 0, 0.45)),
+    0 0 30px var(--glass-rim, transparent);
+}
+
+.fsp-nav::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 60%;
+  border-radius: inherit;
+  background: linear-gradient(180deg, var(--glass-specular, rgba(255, 255, 255, 0.12)) 0%, transparent 72%);
+  pointer-events: none;
+  z-index: -1;
+}
+
+.fsp-nav::-webkit-scrollbar { display: none; }
+
+@media (min-width: 769px) {
+  .fsp-nav {
+    justify-content: space-around;
+  }
 }
 
 .fsp-tab {
@@ -349,7 +406,9 @@ body.fsp-active .layout-content {
 .fsp-sidebar-overlay {
   position: fixed;
   inset: 0;
-  background: rgba(0, 0, 0, 0.5);
+  background: rgba(4, 8, 18, 0.72);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
   z-index: 7500;
   animation: fsp-overlay-in 0.2s ease-out;
   cursor: pointer;
@@ -381,6 +440,28 @@ body.fsp-active .layout-content {
 }
 
 /* ── Mobile ────────────────────────────────────── */
+
+:root[data-theme='light'] .fsp-header,
+:root[data-theme='light'] .fsp-nav {
+  background: var(--glass-sheen), color-mix(in srgb, #ffffff 70%, transparent);
+}
+
+:root[data-theme='light'] .fsp-tab {
+  color: var(--text-secondary, #33435e);
+}
+
+:root[data-theme='light'] .fsp-tab:hover {
+  color: var(--text-primary, #0b1220);
+}
+
+:root[data-theme='light'] .fsp-tab.active {
+  color: color-mix(in srgb, var(--tab-color, var(--accent-cyan)) 55%, #0b1220);
+}
+
+:root[data-theme='light'] .fsp-hamburger,
+:root[data-theme='light'] .fsp-icon-btn {
+  color: var(--text-secondary, #33435e);
+}
 
 @media (max-width: 768px) {
   .fsp-nav {
